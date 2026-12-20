@@ -15,13 +15,23 @@ export async function opcionesTemporadasParaEquipo(equipoId: string, q?: string)
   return authFetch<TemporadaOpcion[]>(`/participacion-temporada/opciones?${params.toString()}`);
 }
 
-export async function crearSolicitudParticipacionTemporada(temporadaId: string, equipoId: string) {
+/**
+ * Las claves tienen que ser equipoId/temporadaId: es lo que leen el backend al resolver quién
+ * aprueba y al aplicar la solicitud (y lo que ya manda Organizaciones). Con equipo/temporada la
+ * competencia no veía el pedido y aprobarlo fallaba con "equipoId y temporadaId requeridos".
+ * observaciones es el mensaje opcional del DT, que se guarda en la participación.
+ */
+export async function crearSolicitudParticipacionTemporada(temporadaId: string, equipoId: string, observaciones?: string) {
   return authFetch<{ _id: string }>(`/solicitudes-edicion`, {
     method: 'POST',
     body: {
       tipo: 'participacion-temporada-crear',
       entidad: null,
-      datosPropuestos: { temporada: temporadaId, equipo: equipoId },
+      datosPropuestos: {
+        temporadaId,
+        equipoId,
+        ...(observaciones?.trim() ? { observaciones: observaciones.trim() } : {}),
+      },
     },
   });
 }

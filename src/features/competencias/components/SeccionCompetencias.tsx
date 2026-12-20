@@ -67,8 +67,12 @@ const SeccionCompetencias = () => {
 
     try {
       setInscripcionLoading(true);
-      await crearSolicitudParticipacionTemporada(temporadaSeleccionada._id, equipoSeleccionado.id);
-      addToast({ type: 'success', title: 'Solicitud enviada', message: 'La inscripción fue enviada correctamente' });
+      await crearSolicitudParticipacionTemporada(temporadaSeleccionada._id, equipoSeleccionado.id, mensaje);
+      addToast({
+        type: 'success',
+        title: 'Inscripción enviada',
+        message: 'Queda pendiente hasta que la apruebe la organización del torneo. Lo seguís en Notificaciones.',
+      });
       setTemporadaSeleccionada(null);
       setTempSearch('');
       setMensaje('');
