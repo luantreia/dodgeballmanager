@@ -10,6 +10,7 @@ import { formatNumber } from '../../../shared/utils/formatNumber';
 
 import { getSolicitudesEdicion } from '../../../shared/features/solicitudes';
 import PanelPendientes from '../../../shared/features/notificaciones/components/PanelPendientes';
+import PrimerosPasos from '../components/PrimerosPasos';
 import { getResumenOficialEquipo, type ResumenOficialEquipo } from '../../estadisticas/services/estadisticasService';
 
 
@@ -170,6 +171,8 @@ const DashboardPage = () => {
           </div>
         </section>
       ) : null}
+
+      <PrimerosPasos equipoId={equipoSeleccionado.id} verificado={!!equipoSeleccionado.verificado} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {statsCards.map((card) => (
