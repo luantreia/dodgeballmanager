@@ -108,6 +108,8 @@ export interface ISolicitudAprobadores {
     global: string[];
   };
   puedeAprobar: boolean;
+  /** Texto listo para mostrar: "La puede aprobar un admin del jugador." */
+  motivo?: string | null;
 }
 
 export interface ISolicitudCrearPayload {

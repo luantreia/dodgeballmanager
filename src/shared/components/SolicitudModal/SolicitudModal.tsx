@@ -7,6 +7,7 @@ import {
   SolicitudEdicionTipo,
 } from '../../utils/types/solicitudesEdicion';
 import ModalBase from '../ModalBase/ModalBase';
+import { getSolicitudAprobadores } from '../../features/solicitudes/services/solicitudesEdicionService';
 
 interface SolicitudModalProps {
   isOpen: boolean;
@@ -86,12 +87,20 @@ export const SolicitudModal: React.FC<SolicitudModalProps> = ({
         datosPropuestos,
       };
 
-      await crearSolicitud(payload);
+      const creada = await crearSolicitud(payload);
 
+      // Decir quién lo aprueba y dónde seguirlo: antes era "Solicitud creada exitosamente" y el
+      // DT no sabía que esperaba a otra persona. Si el motivo no llega, el aviso sale igual.
+      let quienAprueba = '';
+      try {
+        if (creada?._id) quienAprueba = (await getSolicitudAprobadores(creada._id)).motivo || '';
+      } catch {
+        /* sin motivo: alcanza con el resto del aviso */
+      }
       addToast({
         type: 'success',
-        title: 'Éxito',
-        message: 'Solicitud creada exitosamente',
+        title: 'Pedido enviado',
+        message: `${quienAprueba ? quienAprueba + ' ' : 'Queda pendiente de aprobación. '}Lo seguís en Notificaciones.`,
       });
 
       setTimeout(() => {
@@ -112,7 +121,7 @@ export const SolicitudModal: React.FC<SolicitudModalProps> = ({
 
   return (
     <>
-      <ModalBase isOpen={isOpen} onClose={onClose} title="Nueva Solicitud de Edición">
+      <ModalBase isOpen={isOpen} onClose={onClose} title="Nuevo pedido">
         <div className="space-y-6">
           {/* Selector de tipo de solicitud. Si el modal fue abierto con prefillTipo, mostrarlo fijo y no permitir cambiarlo */}
           {prefillTipo ? (
@@ -229,7 +238,6 @@ const FormularioSolicitudDinamico: React.FC<FormularioSolicitudDinamicoProps> = 
               <div className="w-full px-3 py-2 border border-slate-200 rounded-md bg-slate-50 text-sm text-slate-700">
                 <div className="font-medium">{valores.jugadorNombre}</div>
                 {valores.jugadorAlias ? <div className="text-xs text-slate-500">Alias: {valores.jugadorAlias}</div> : null}
-                {valores.jugadorId ? <div className="text-xs text-muted mt-1">ID: {valores.jugadorId}</div> : null}
               </div>
             </div>
           ) : valores.jugadorId ? (
@@ -252,7 +260,6 @@ const FormularioSolicitudDinamico: React.FC<FormularioSolicitudDinamicoProps> = 
               <p className="block text-sm font-medium text-slate-700 mb-1">Equipo</p>
               <div className="w-full px-3 py-2 border border-slate-200 rounded-md bg-slate-50 text-sm text-slate-700">
             <div className="font-medium">{valores.equipoNombre}</div>
-            {valores.equipoId ? <div className="text-xs text-muted mt-1">ID: {valores.equipoId}</div> : null}
               </div>
             </div>
           ) : valores.equipoId ? (
