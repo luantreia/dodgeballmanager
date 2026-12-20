@@ -157,9 +157,10 @@ const SeccionPlantel = () => {
             />
             <CrearJugadorSection
               equipoId={equipoSeleccionado.id}
+              // Sin cerrar: después de crear, la sección muestra "Fichar" y "Generar link
+              // de invitación". Cerrar acá escondía justo ese paso.
               onSuccess={() => {
                 void refreshData();
-                setAgregarAbierto(false);
               }}
             />
           </div>
