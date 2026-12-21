@@ -105,6 +105,10 @@ export const editarEntrenamiento = (
 export const eliminarEntrenamiento = (id: string) =>
   authFetch<void>(`${BASE}/${id}`, { method: 'DELETE' });
 
+/** Avisa in-app a los convocados que todavía no respondieron. El backend limita a un envío cada 4 horas. */
+export const recordarEntrenamiento = (id: string) =>
+  authFetch<{ ok: boolean; enviados: number }>(`${BASE}/${id}/recordatorio`, { method: 'POST' });
+
 /** Marca la asistencia en lote. Guardar asistencia es lo que pasa el entrenamiento a realizado. */
 export const guardarAsistencias = (
   id: string,

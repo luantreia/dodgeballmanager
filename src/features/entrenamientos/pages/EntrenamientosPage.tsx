@@ -15,6 +15,7 @@ import {
   type EntrenamientoResumen,
   type EntrenamientoTipo,
   type ResumenJugador,
+  recordarEntrenamiento,
 } from '../services/entrenamientoService';
 import ModalAsistencia from '../components/ModalAsistencia';
 import { useAvisoNuevoListener } from '../../notificaciones/context/AvisosContext';
@@ -319,6 +320,31 @@ const EntrenamientosPage = () => {
                   >
                     {e.estado === 'programado' ? 'Tomar asistencia' : 'Ver / editar'}
                   </button>
+
+                  {e.estado === 'programado' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const r = await recordarEntrenamiento(e._id);
+                          addToast({
+                            type: 'success',
+                            title: 'Recordatorio enviado',
+                            message: r.enviados > 0 ? `Avisamos a ${r.enviados} jugador(es) que no respondieron.` : 'Todos ya respondieron.',
+                          });
+                        } catch (err) {
+                          addToast({
+                            type: 'error',
+                            title: 'No se pudo enviar',
+                            message: err instanceof Error ? err.message : 'Probá de nuevo en un momento.',
+                          });
+                        }
+                      }}
+                      className="shrink-0 rounded-lg border border-brand-200 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 [touch-action:manipulation]"
+                    >
+                      Recordar
+                    </button>
+                  )}
 
                   <button
                     type="button"
