@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAvisos } from '../context/AvisosContext';
 import type { Aviso } from '../services/avisosService';
+import { usePendientesDelEquipo } from '../../../shared/features/solicitudes/hooks/usePendientesDelEquipo';
 
 const formatoHora = (iso: string) =>
   new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -15,6 +16,9 @@ const formatoHora = (iso: string) =>
  */
 const CampanaAvisos = () => {
   const { avisos, noLeidas, marcarLeido, marcarTodos } = useAvisos();
+  // Solicitudes pendientes del equipo: contador secundario, sin ícono propio. Las nuevas ya llegan
+  // como aviso; este número cubre las que se crearon antes de que existieran los avisos.
+  const pendientesSolicitudes = usePendientesDelEquipo();
   const navigate = useNavigate();
   const [abierta, setAbierta] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
@@ -125,6 +129,24 @@ const CampanaAvisos = () => {
               ))}
             </ul>
           )}
+
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
+            <p className="text-xs text-slate-500">
+              {pendientesSolicitudes === 0
+                ? 'Sin solicitudes pendientes'
+                : `${pendientesSolicitudes} ${pendientesSolicitudes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}`}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setAbierta(false);
+                navigate('/notificaciones');
+              }}
+              className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+            >
+              Ver todas las solicitudes
+            </button>
+          </div>
         </div>
       )}
     </div>

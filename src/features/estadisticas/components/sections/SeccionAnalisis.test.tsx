@@ -171,7 +171,9 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
       fireEvent.click(tab(/^Sets$/i));
 
       // `getByText` exacto cae en el <span> de la etiqueta; se sube al <p> para leer la línea.
+      // eslint-disable-next-line testing-library/no-node-access
       expect(screen.getByText('sale').closest('p')).toHaveTextContent('J6');
+      // eslint-disable-next-line testing-library/no-node-access
       expect(screen.getByText('entra').closest('p')).toHaveTextContent('J7');
     });
 
