@@ -135,7 +135,7 @@ const ContadorEstadistica: FC<Props> = ({ valor, etiquetaAria, etiquetaRestar, o
                   leading-none text-slate-500 transition-colors [touch-action:manipulation]
                   disabled:opacity-30 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2
                   focus-visible:ring-brand-500/50 ${
-                    disposicion === 'horizontal' ? 'h-8 w-6 text-xs' : 'h-5 w-full text-xs'
+                    disposicion === 'horizontal' ? 'h-8 w-6 text-xs' : 'h-8 w-full text-xs'
                   }`}
     >
       −
