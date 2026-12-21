@@ -56,9 +56,9 @@ const PrimerosPasos = ({ equipoId, verificado }: Props) => {
       titulo: 'Verificación del equipo',
       detalle: verificado
         ? 'Tu equipo ya está verificado.'
-        : 'Un administrador de Overtime revisa los equipos nuevos. Hasta entonces podés usar todo, menos inscribirte en torneos.',
-      to: '/partidos',
-      cta: 'Ver torneos',
+        : 'Dejanos un contacto y un administrador de Overtime te escribe para verificarlo. Hasta entonces podés usar todo, menos inscribirte en torneos.',
+      to: '/partidos?pestana=competencias',
+      cta: 'Pedir verificación',
     },
   ];
 

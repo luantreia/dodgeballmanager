@@ -46,6 +46,8 @@ export interface Equipo {
   redesSociales?: RedesSociales;
   /** Un equipo sin verificar opera normalmente pero no puede inscribirse a competencias. */
   verificado?: boolean;
+  /** Cuándo el DT pidió la verificación (null si nunca la pidió). */
+  verificacionSolicitadaEn?: string | null;
 }
 
 // ========================================

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import BarraFiltros from '../../../shared/components/BarraFiltros/BarraFiltros';
 import MenuAcciones from '../../../shared/components/MenuAcciones/MenuAcciones';
@@ -27,7 +28,10 @@ const PartidosPage = () => {
   const [proximos, setProximos] = useState<Partido[]>([]);
   const [recientes, setRecientes] = useState<Partido[]>([]);
   const [pasadosSinCerrar, setPasadosSinCerrar] = useState<Partido[]>([]);
-  const [pestana, setPestana] = useState<'agenda' | 'competencias'>('agenda');
+  const [searchParams] = useSearchParams();
+  const [pestana, setPestana] = useState<'agenda' | 'competencias'>(
+    searchParams.get('pestana') === 'competencias' ? 'competencias' : 'agenda',
+  );
   const [vista, setVista] = useState<'lista' | 'calendario'>('lista');
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipoPartido>('todos');
   const [filtroCompetencia, setFiltroCompetencia] = useState('');
