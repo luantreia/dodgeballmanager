@@ -47,6 +47,22 @@ const VISIBILIDAD: Record<string, string> = {
 
 const B = ({ children }: { children: React.ReactNode }) => <strong className="font-semibold text-slate-900">{children}</strong>;
 
+/** Contacto que deja quien pide crear una organización, como links para escribirle directo. */
+const Contacto = ({ c }: { c?: { email?: string; whatsapp?: string; instagram?: string; otro?: string } }) => {
+  if (!c || !Object.values(c).some(Boolean)) return null;
+  const ig = (c.instagram || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '');
+  const link = 'font-medium text-brand-700 underline';
+  return (
+    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+      <span className="text-slate-500">Contacto:</span>
+      {c.whatsapp ? <a className={link} href={`https://wa.me/${c.whatsapp.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer">WhatsApp {c.whatsapp}</a> : null}
+      {c.email ? <a className={link} href={`mailto:${c.email}`}>{c.email}</a> : null}
+      {ig ? <a className={link} href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer">@{ig}</a> : null}
+      {c.otro ? <span>{c.otro}</span> : null}
+    </span>
+  );
+};
+
 /** `aviso`: el "si aprobás" es una advertencia (aprobar no hace lo que uno esperaría). */
 type Resumen = { que: React.ReactNode; siAprobas?: React.ReactNode; aviso?: boolean };
 
@@ -176,7 +192,12 @@ function resumir(s: SolicitudResumible): Resumen | null {
     case 'usuario-crear-jugador': {
       const que = { 'usuario-crear-organizacion': 'la organización', 'usuario-crear-equipo': 'el equipo', 'usuario-crear-jugador': 'el jugador' }[s.tipo];
       return {
-        que: d.nombre ? <>{quien} quiere crear {que} <B>{d.nombre}</B>.</> : <>{quien} quiere crear {que}, pero la solicitud no trae nombre.</>,
+        que: (
+          <>
+            {d.nombre ? <>{quien} quiere crear {que} <B>{d.nombre}</B>.</> : <>{quien} quiere crear {que}, pero la solicitud no trae nombre.</>}
+            {s.tipo === 'usuario-crear-organizacion' ? <Contacto c={d.contacto} /> : null}
+          </>
+        ),
         siAprobas: d.nombre ? <>Se crea y {quien} queda como administrador.</> : <>No se puede aprobar sin nombre: rechazala y pedí que la vuelva a cargar.</>,
       };
     }
