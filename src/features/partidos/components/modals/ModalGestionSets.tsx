@@ -20,7 +20,8 @@ type ModalGestionSetsProps = {
   esCompetencia?: boolean;
 };
 
-const estados = ['pendiente', 'en_juego', 'finalizado'] as const;
+// El schema de SetPartido sólo admite estos dos (ver SetPartidoEstadoSet): 'pendiente' daba 400.
+const estados = ['en_juego', 'finalizado'] as const;
 const ganadores = ['local', 'visitante', 'pendiente'] as const;
 
 const ModalGestionSets = ({ partidoId, isOpen, onClose, onAbrirCaptura, esCompetencia }: ModalGestionSetsProps) => {
@@ -190,7 +191,7 @@ const ModalGestionSets = ({ partidoId, isOpen, onClose, onAbrirCaptura, esCompet
                     <td className="px-3 py-2">
                       <select
                         value={s.estadoSet}
-                        onChange={(e) => actualizarCampo(s, { estadoSet: e.target.value })}
+                        onChange={(e) => actualizarCampo(s, { estadoSet: e.target.value as (typeof estados)[number] })}
                         disabled={savingId === s._id}
                         className="rounded border border-slate-300 px-2 py-1 text-sm"
                       >
