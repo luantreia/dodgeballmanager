@@ -9,6 +9,7 @@ import { AuthProvider } from './app/providers/AuthContext';
 import { EquipoProvider } from './app/providers/EquipoContext';
 import { ToastProvider } from './shared/components/Toast/ToastProvider';
 import { SolicitudesProvider } from './app/providers/SolicitudesContext';
+import { AvisosProvider } from './features/notificaciones/context/AvisosContext';
 import { iniciarObservabilidad } from './shared/observabilidad/sentry';
 
 // Antes del primer render: si el SDK arranca despues, los errores de montaje se pierden.
@@ -26,11 +27,13 @@ root.render(
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <EquipoProvider>
-            <SolicitudesProvider>
-              <App />
-            </SolicitudesProvider>
-          </EquipoProvider>
+          <AvisosProvider>
+            <EquipoProvider>
+              <SolicitudesProvider>
+                <App />
+              </SolicitudesProvider>
+            </EquipoProvider>
+          </AvisosProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

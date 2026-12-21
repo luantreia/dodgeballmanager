@@ -17,6 +17,7 @@ import {
   type ResumenJugador,
 } from '../services/entrenamientoService';
 import ModalAsistencia from '../components/ModalAsistencia';
+import { useAvisoNuevoListener } from '../../notificaciones/context/AvisosContext';
 import SeccionTests from '../components/SeccionTests';
 import { Tabs, DataTable } from 'overtime-kit';
 
@@ -70,6 +71,7 @@ const EntrenamientosPage = () => {
   const equipoId = equipoSeleccionado?.id;
 
   const cargar = useCallback(async () => {
+
     if (!equipoId) return;
     setCargando(true);
     try {
@@ -90,6 +92,11 @@ const EntrenamientosPage = () => {
       setCargando(false);
     }
   }, [equipoId, addToast]);
+
+  // Convocatorias, cambios y respuestas nuevas llegan en vivo: refrescamos la lista.
+  useAvisoNuevoListener((aviso) => {
+    if (aviso.tipo.startsWith('entrenamiento-')) void cargar();
+  });
 
   useEffect(() => {
     void cargar();

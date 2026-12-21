@@ -423,7 +423,7 @@ const ModalCapturaSetEstadisticas = ({
       socket.off('connect', unirse);
       socket.off('set:estadisticas_actualizadas', alEstadisticasActualizadas);
       socket.off('set:estadistica_eliminada', alEstadisticaEliminada);
-      socket.disconnect();
+      // No desconectar: el socket es compartido con los avisos (AvisosProvider).
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setActivo?._id, equipoLocalId, equipoVisitanteId, puedeCapturarLocal, puedeCapturarVisitante, mapJpToJugador]);

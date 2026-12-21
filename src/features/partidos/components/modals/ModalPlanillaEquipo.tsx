@@ -664,7 +664,7 @@ const ModalPlanillaEquipo: React.FC<Props> = ({
       socket.off('planilla:estadisticas_actualizadas', alEstadisticasActualizadas);
       socket.off('planilla:set_actualizado', alSetActualizado);
       socket.off('planilla:estadistica_eliminada', alEstadisticaEliminada);
-      socket.disconnect();
+      // No desconectar: el socket es compartido con los avisos (AvisosProvider).
     };
   }, [planilla?._id, indiceGrupoDePresente, rangoDeGrupo, debeIgnorarRemoto]);
 

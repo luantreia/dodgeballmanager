@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { formatDateTime } from '../../../shared/utils/formatDate';
+import { useAvisoNuevoListener } from '../../notificaciones/context/AvisosContext';
 import {
   guardarAsistencias,
   obtenerEntrenamiento,
@@ -72,6 +73,28 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
       cancelado = true;
     };
   }, [entrenamientoId, addToast]);
+
+  /**
+   * Respuestas nuevas de jugadores (voy / no_voy) llegan en vivo. Si el DT tiene cambios sin
+   * guardar, no recargamos para no pisarlos: sólo avisamos.
+   */
+  useAvisoNuevoListener((aviso) => {
+    if (aviso.tipo !== 'entrenamiento-respuesta' || aviso.entidadId !== entrenamientoId) return;
+    if (sucio) {
+      addToast({
+        type: 'info',
+        title: 'Hay una respuesta nueva',
+        message: 'Guardá o cerrá para ver el estado actualizado del plantel.',
+      });
+      return;
+    }
+    obtenerEntrenamiento(entrenamientoId)
+      .then((data) => {
+        setDetalle(data);
+        setFilas(data.asistencias);
+      })
+      .catch(() => undefined);
+  });
 
   const marcar = useCallback((jugadorId: string, estado: AsistenciaEntrenamientoEstado) => {
     setSucio(true);

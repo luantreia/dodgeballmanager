@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../providers/AuthContext';
 import TeamSelector from '../../features/equipo/components/TeamSelector';
 import { SolicitudNotification } from '../../shared/components';
+import CampanaAvisos from '../../features/notificaciones/components/CampanaAvisos';
 import { usePendientesDelEquipo } from '../../shared/features/solicitudes/hooks/usePendientesDelEquipo';
 // removed feature flag usage
 
@@ -72,6 +73,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3">
           <TeamSelector />
           <SolicitudNotification />
+          {isAuthenticated ? <CampanaAvisos /> : null}
           {isAuthenticated ? (
             <button
               onClick={logout}
