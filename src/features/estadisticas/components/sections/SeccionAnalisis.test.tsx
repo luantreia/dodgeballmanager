@@ -72,7 +72,10 @@ beforeEach(() => {
   ]);
 });
 
+// Acciones de la pantalla (chips, Exportar, etc.): botones.
 const tab = (nombre: RegExp) => screen.getByRole('button', { name: nombre });
+// Pestañas del análisis: el kit de Tabs las expone con role="tab" (WAI-ARIA).
+const pestana = (nombre: RegExp) => screen.getByRole('tab', { name: nombre });
 
 describe('SeccionAnalisis · shell fijo con pestañas', () => {
   it('abre en Resumen y sólo monta la pestaña activa', async () => {
@@ -88,11 +91,11 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
     montar();
     await screen.findByText('Estadísticas');
 
-    fireEvent.click(tab(/^Sinergias$/i));
+    fireEvent.click(pestana(/^Sinergias$/i));
     expect(screen.getByRole('heading', { name: 'Sinergias' })).toBeInTheDocument();
     expect(screen.queryByText('Estadísticas')).not.toBeInTheDocument();
 
-    fireEvent.click(tab(/^Sets$/i));
+    fireEvent.click(pestana(/^Sets$/i));
     expect(screen.getByRole('heading', { name: 'Condiciones del set' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sinergias' })).not.toBeInTheDocument();
   });
@@ -104,7 +107,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
     it('muestra los tramos arriba y las condiciones debajo', async () => {
       montar();
       await screen.findByText('Estadísticas');
-      fireEvent.click(tab(/^Sets$/i));
+      fireEvent.click(pestana(/^Sets$/i));
 
       expect(screen.getByRole('heading', { name: 'Tramos de alineación' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Condiciones del set' })).toBeInTheDocument();
@@ -116,7 +119,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
       // cambio que nunca pasó.
       montar();
       await screen.findByText('Estadísticas');
-      fireEvent.click(tab(/^Sets$/i));
+      fireEvent.click(pestana(/^Sets$/i));
 
       expect(screen.getByText(/sets quedaron afuera/)).toBeInTheDocument();
       expect(screen.queryByText(/^Sets \d/)).not.toBeInTheDocument();
@@ -153,7 +156,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
 
       montar();
       await screen.findByText('Estadísticas');
-      fireEvent.click(tab(/^Sets$/i));
+      fireEvent.click(pestana(/^Sets$/i));
 
       expect(screen.getByText('Sets 1–2')).toBeInTheDocument();
       expect(screen.getByText('Set 3')).toBeInTheDocument();
@@ -168,7 +171,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
 
       montar();
       await screen.findByText('Estadísticas');
-      fireEvent.click(tab(/^Sets$/i));
+      fireEvent.click(pestana(/^Sets$/i));
 
       // `getByText` exacto cae en el <span> de la etiqueta; se sube al <p> para leer la línea.
       // eslint-disable-next-line testing-library/no-node-access
@@ -187,7 +190,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
 
       montar();
       await screen.findByText('Estadísticas');
-      fireEvent.click(tab(/^Sets$/i));
+      fireEvent.click(pestana(/^Sets$/i));
 
       expect(screen.getByText(/equipo\/set/)).toHaveTextContent('hits −4');
     });
@@ -200,7 +203,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
 
       montar();
       await screen.findByText('Estadísticas');
-      fireEvent.click(tab(/^Sets$/i));
+      fireEvent.click(pestana(/^Sets$/i));
 
       // Un desplegable por tramo.
       expect(screen.getAllByText('Por jugador')).toHaveLength(2);
@@ -274,7 +277,7 @@ describe('SeccionAnalisis · shell fijo con pestañas', () => {
 
     fireEvent.click(tab(/2 partidos/));
     fireEvent.click(screen.getByRole('button', { name: 'Cloth 1' }));
-    fireEvent.click(tab(/^Partidos$/i));
+    fireEvent.click(pestana(/^Partidos$/i));
 
     const linea = screen.getByRole('region', { name: /línea temporal/i });
     expect(within(linea).getByText(/Riestra/)).toBeInTheDocument();
