@@ -114,7 +114,8 @@ function resumir(s: SolicitudResumible): Resumen | null {
     };
   }
 
-  switch (s.tipo) {
+  // `as string`: 'sede-reclamar' todavía no está en los tipos generados (falta `npm run tipos`).
+  switch (s.tipo as string) {
     case 'jugador-equipo-crear':
       return {
         que: <>{quien} quiere sumar a {elJugador} a {alEquipo}{d.rol && d.rol !== 'jugador' ? <> como {d.rol}</> : null}{d.numeroCamiseta ? <> con la camiseta {d.numeroCamiseta}</> : null}.</>,
