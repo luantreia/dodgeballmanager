@@ -212,6 +212,15 @@ function resumir(s: SolicitudResumible): Resumen | null {
         que: <>{quien} dice que el perfil de {c?.jugador?.nombre ? <B>{c.jugador.nombre}</B> : 'este jugador'} es suyo.</>,
         siAprobas: <>El perfil queda vinculado a su cuenta.</>,
       };
+    case 'sede-reclamar': {
+      // `contexto.sede` lo agrega el backend; el tipo generado todavía no lo declara.
+      const sede = (c as { sede?: { nombre?: string } } | null | undefined)?.sede?.nombre;
+      const para = d.reclamaPara === 'equipo' ? c?.equipo?.nombre : c?.organizacion?.nombre;
+      return {
+        que: <>{quien} pide que la sede {sede ? <B>{sede}</B> : null} sea de {para ? <B>{para}</B> : d.reclamaPara === 'equipo' ? 'su equipo' : 'su organización'}.</>,
+        siAprobas: <>Pasa a ser el dueño de la sede (reemplaza al actual, si tenía) y {quien} queda como administrador.</>,
+      };
+    }
     default:
       return null;
   }

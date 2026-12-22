@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import EquipoCard from '../../../shared/components/EquipoCard/EquipoCard';
 import SeccionPlantel from '../../jugadores/components/SeccionPlantel';
+import SeccionSedes from '../components/SeccionSedes';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import {
   getRolePresetPermissions,
@@ -25,7 +26,7 @@ import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
 import { agregarAdminEquipo, quitarAdminEquipo, getAdminsEquipo, getUsuarioById } from '../../auth/services/usersService';
 import { Tabs } from 'overtime-kit';
 
-type PestanaEquipo = 'plantel' | 'staff' | 'datos';
+type PestanaEquipo = 'plantel' | 'staff' | 'sedes' | 'datos';
 
 /**
  * Plantel primero: es lo que el DT viene a ver. El staff se toca cuando entra alguien nuevo y
@@ -35,6 +36,7 @@ type PestanaEquipo = 'plantel' | 'staff' | 'datos';
 const PESTANAS: Array<{ id: PestanaEquipo; label: string }> = [
   { id: 'plantel', label: 'Plantel' },
   { id: 'staff', label: 'Staff' },
+  { id: 'sedes', label: 'Sedes' },
   { id: 'datos', label: 'Datos' },
 ];
 
@@ -462,6 +464,8 @@ const EquipoPage = () => {
       <Tabs aria-label="Secciones del equipo" variante="segmentado" fullWidth items={PESTANAS} value={pestana} onChange={setPestana} />
 
       {pestana === 'plantel' && <SeccionPlantel />}
+
+      {pestana === 'sedes' && <SeccionSedes equipoId={equipoSeleccionado.id} equipoNombre={equipoSeleccionado.nombre} />}
 
       {pestana === 'datos' && (
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">

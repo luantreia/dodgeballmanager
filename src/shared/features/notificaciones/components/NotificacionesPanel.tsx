@@ -71,6 +71,7 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
       'usuario-solicitar-admin-equipo': 'Solicitar admin equipo',
       'usuario-solicitar-admin-organizacion': 'Solicitar admin org',
       'jugador-claim': 'Reclamar perfil',
+      'sede-reclamar': 'Reclamar sede',
       'jugador-equipo-crear': 'Nuevo contrato',
       'jugador-equipo-editar': 'Editar contrato',
       'jugador-equipo-eliminar': 'Eliminar contrato',
