@@ -49,7 +49,7 @@ const PerfilPage = () => {
   const openSolicitud = (tipo: SolicitudEdicionTipo) => {
     setPrefillTipo(tipo);
     if (tipo === 'usuario-crear-jugador') {
-      setPrefillDatos({ nombre: '', alias: '', fechaNacimiento: '', genero: '', nacionalidad: '' });
+      setPrefillDatos({ nombre: '', alias: '', genero: '', nacionalidad: '' });
     } else if (tipo === 'usuario-crear-equipo') {
       setPrefillDatos({ nombre: '', tipo: 'club', pais: '', descripcion: '', sitioWeb: '' });
     } else {

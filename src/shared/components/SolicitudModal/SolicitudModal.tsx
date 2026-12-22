@@ -419,13 +419,6 @@ const FormularioSolicitudDinamico: React.FC<FormularioSolicitudDinamicoProps> = 
             value={valores.alias || ''}
             onChange={(v) => handleChange('alias', v)}
           />
-          <InputField
-            label="Fecha de Nacimiento"
-            type="date"
-            value={valores.fechaNacimiento || ''}
-            onChange={(v) => handleChange('fechaNacimiento', v)}
-            required
-          />
           <SelectField
             label="Género (opcional)"
             value={valores.genero || ''}

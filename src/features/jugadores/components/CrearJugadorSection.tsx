@@ -28,7 +28,6 @@ const CrearJugadorSection: React.FC<Props> = ({ equipoId, onSuccess }) => {
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState('');
   const [alias, setAlias] = useState('');
-  const [fechaNacimiento, setFechaNacimiento] = useState('');
   const [genero, setGenero] = useState<'masculino' | 'femenino' | 'otro'>('otro');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +41,6 @@ const CrearJugadorSection: React.FC<Props> = ({ equipoId, onSuccess }) => {
   const limpiar = () => {
     setNombre('');
     setAlias('');
-    setFechaNacimiento('');
     setGenero('otro');
     setError(null);
     setJugadorCreado(null);
@@ -64,7 +62,6 @@ const CrearJugadorSection: React.FC<Props> = ({ equipoId, onSuccess }) => {
       const jugador = await crearJugador({
         nombre: nombre.trim(),
         alias: alias.trim() || undefined,
-        fechaNacimiento: fechaNacimiento || undefined,
         genero,
       });
       setJugadorCreado(jugador);
@@ -212,13 +209,6 @@ const CrearJugadorSection: React.FC<Props> = ({ equipoId, onSuccess }) => {
                 value={alias}
                 onChange={(event) => setAlias((event.target as HTMLInputElement).value)}
                 placeholder="Ej. Juanchi"
-              />
-              <Input
-                id="nuevo-jugador-nacimiento"
-                label="Fecha de nacimiento (opcional)"
-                type="date"
-                value={fechaNacimiento}
-                onChange={(event) => setFechaNacimiento((event.target as HTMLInputElement).value)}
               />
               <div>
                 <label

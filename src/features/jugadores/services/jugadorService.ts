@@ -3,7 +3,6 @@ import { authFetch } from '../../../shared/utils/authFetch';
 export type CrearJugadorPayload = {
   nombre: string;
   alias?: string;
-  fechaNacimiento?: string;
   genero?: 'masculino' | 'femenino' | 'otro';
   nacionalidad?: string;
 };

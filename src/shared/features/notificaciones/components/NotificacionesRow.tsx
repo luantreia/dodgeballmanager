@@ -23,7 +23,7 @@ const FIELD_LABELS: Record<string, string> = {
   estado: 'Estado', mensaje: 'Mensaje', entidadTipo: 'Tipo entidad', entidadId: 'Entidad (ID)',
   descripcion: 'Descripción', sitioWeb: 'Sitio web', telefono: 'Teléfono',
   documentoTipo: 'Documento tipo', documentoNumero: 'Documento nro',
-  fechaNacimiento: 'Nacimiento', puntos: 'Puntos', asistencias: 'Asistencias',
+  puntos: 'Puntos', asistencias: 'Asistencias',
   rebotes: 'Rebotes', robos: 'Robos', bloqueos: 'Bloqueos', faltas: 'Faltas',
   observaciones: 'Observaciones',
   videoUrl: 'Video',
