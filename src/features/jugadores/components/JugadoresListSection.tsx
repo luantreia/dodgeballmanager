@@ -102,7 +102,7 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
               <tbody className="divide-y divide-slate-100 bg-white text-sm text-slate-700">
                 {jugadores.map((jugador) => (
                   <tr key={jugador.id} className="hover:bg-slate-50/60">
-                    <td className="px-6 py-4 font-medium text-slate-900">{jugador.nombre}</td>
+                    <td className="px-6 py-4 font-medium text-slate-900">{jugador.nombre}{jugador.tag && <span className="ml-2 text-xs font-normal text-slate-500">@{jugador.tag}</span>}</td>
                     <td className="px-6 py-4 text-slate-600">{jugador.rolEnEquipo ?? jugador.posicion}</td>
                     <td className="px-6 py-4">#{jugador.numeroCamiseta ?? '—'}</td>
                     <td className="px-6 py-4">
