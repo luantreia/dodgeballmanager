@@ -70,6 +70,15 @@ const serializeBody = (body: BodyType): BodyInit | null | undefined => {
   return JSON.stringify(body);
 };
 
+/**
+ * Agrega el código de soporte al mensaje de error: los primeros 8 caracteres del X-Request-Id
+ * del backend. Quien reporta un problema lo pasa, y se busca en los logs por ese prefijo.
+ */
+const conCodigoSoporte = (mensaje: string, respuesta: Response): string => {
+  const id = respuesta.headers.get('X-Request-Id');
+  return id ? `${mensaje} (código: ${id.slice(0, 8)})` : mensaje;
+};
+
 export const authFetch = async <TResponse>(
   endpoint: string,
   options: RequestOptions = {}
@@ -129,7 +138,7 @@ export const authFetch = async <TResponse>(
     } catch (_) {
       // ignore parse errors
     }
-    const err: any = new Error(message);
+    const err: any = new Error(conCodigoSoporte(message, response));
     err.status = response.status;
     err.statusText = response.statusText;
     if (details) err.details = details;
