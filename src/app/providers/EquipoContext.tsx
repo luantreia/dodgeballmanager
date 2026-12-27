@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { getEquiposDelUsuario } from '../../features/equipo/services/equipoService';
@@ -35,10 +36,17 @@ export const EquipoProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const { token, user } = useAuth();
   const usuarioId = user?.id ?? null;
 
+  // De qué cuenta es lo cargado. Hasta que coincida con la actual se sigue mostrando "cargando", y una
+  // respuesta de la cuenta anterior que llega tarde se descarta.
+  const [cargadoPara, setCargadoPara] = useState<string | null | undefined>(undefined);
+  const cuentaVigente = useRef(token);
+  cuentaVigente.current = token;
+
   const cargarEquipos = useCallback(async () => {
     if (!token) {
       setEquipos([]);
       setEquipoSeleccionado(null);
+      setCargadoPara(token);
       setLoading(false);
       return;
     }
@@ -46,6 +54,7 @@ export const EquipoProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       setLoading(true);
       const equiposUsuario = await getEquiposDelUsuario();
+      if (cuentaVigente.current !== token) return;
       setEquipos(equiposUsuario);
 
       const storedEquipoId = localStorage.getItem(EQUIPO_STORAGE_KEY);
@@ -59,12 +68,16 @@ export const EquipoProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       setEquipoSeleccionado(equiposUsuario[0] ?? null);
     } catch (error) {
+      if (cuentaVigente.current !== token) return;
       console.error('Error cargando equipos', error);
       setEquipos([]);
       setEquipoSeleccionado(null);
       addToast({ type: 'error', title: 'No se pudieron cargar los equipos', message: (error as any)?.message });
     } finally {
-      setLoading(false);
+      if (cuentaVigente.current === token) {
+        setCargadoPara(token);
+        setLoading(false);
+      }
     }
   }, [addToast, token]);
 
@@ -91,11 +104,11 @@ export const EquipoProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => ({
       equipos,
       equipoSeleccionado,
-      loading,
+      loading: loading || cargadoPara !== token,
       seleccionarEquipo,
       recargarEquipos: cargarEquipos,
     }),
-    [equipos, equipoSeleccionado, loading, seleccionarEquipo, cargarEquipos]
+    [equipos, equipoSeleccionado, loading, cargadoPara, token, seleccionarEquipo, cargarEquipos]
   );
 
   return <EquipoContext.Provider value={value}>{children}</EquipoContext.Provider>;

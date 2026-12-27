@@ -17,7 +17,7 @@ const CIERRE_PENDIENTE = 'overtime_cierre_pendiente';
 
 const URL_SESION = 'https://api.overtimedodgeball.com/api/sesion';
 const ESPERA_MS = 8000;
-const PAUSA_MS = 30 * 1000;
+const PAUSA_MS = 5 * 1000;
 const RENOVAR_ANTES_S = 15 * 24 * 60 * 60;
 
 export type SesionCompartida<U> = { user: U; accessToken: string; refreshToken: string };
@@ -136,6 +136,20 @@ export const cerrarSesionCompartida = (): void => {
   void enCola(async () => {
     if ((await pedir('DELETE')).ok) localStorage.removeItem(CIERRE_PENDIENTE);
   }).catch(() => undefined);
+};
+
+/** De quién son los tokens guardados en esta app. */
+export const cuentaGuardada = (): string | null => datosDe(localStorage.getItem(TOKEN)).sub ?? null;
+
+/**
+ * Si la pantalla muestra una cuenta y los tokens ya son de otra, empieza de cero: así no queda en
+ * memoria ningún dato de la persona anterior, ni vuelve con una respuesta que estaba en camino.
+ */
+export const reiniciarSiCambioLaCuenta = (enPantalla: string | null): boolean => {
+  const guardada = cuentaGuardada();
+  if (!activa() || !enPantalla || !guardada || guardada === enPantalla) return false;
+  window.location.reload();
+  return true;
 };
 
 /** Avisa cuando se vuelve a mirar la app: pudo haberse entrado o salido en otra pestaña. */

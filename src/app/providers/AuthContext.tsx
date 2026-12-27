@@ -19,7 +19,9 @@ import {
   alVolverALaApp,
   cerrarSesionCompartida,
   compartirSesion,
+  cuentaGuardada,
   marcarSesionCompartida,
+  reiniciarSiCambioLaCuenta,
   sincronizarSesion,
 } from '../../shared/utils/sesionCompartida';
 
@@ -95,8 +97,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [, setRefreshToken] = useState<string | null>(() => getStoredRefreshToken());
-  // Sin sesión propia se espera a saber si hay una abierta en otra app, para no mostrar el login de más.
-  const [buscandoSesion, setBuscandoSesion] = useState<boolean>(() => !getStoredToken());
+  // Al abrir se espera a saber de quién es la sesión: pudo cambiar la cuenta en otra app, y mostrar
+  // la guardada acá dejaría ver los datos de la persona anterior.
+  const [buscandoSesion, setBuscandoSesion] = useState<boolean>(true);
   const usuarioActual = useRef<string | null>(null);
   usuarioActual.current = user?.id ?? null;
 
@@ -126,22 +129,25 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   useEffect(() => {
+    if (buscandoSesion) return;
     if (token) {
       void handleProfileLoad();
     } else {
       setLoading(false);
     }
-  }, [handleProfileLoad, token]);
+  }, [handleProfileLoad, token, buscandoSesion]);
 
   /** Toma la sesión abierta (o cerrada) desde otra app de Overtime. */
   useEffect(() => {
     const sincronizar = async () => {
+      const cuentaAnterior = cuentaGuardada();
       const resultado = await sincronizarSesion<Usuario>();
+      if (cuentaAnterior && resultado.tipo === 'abierta' && cuentaAnterior !== cuentaGuardada()) limpiarDatosDeOtraCuenta();
+      if (reiniciarSiCambioLaCuenta(usuarioActual.current)) return;
       // Misma cuenta: sólo se renovaron los tokens guardados. Tocar el estado recargaría la pantalla
       // y se perdería lo que se esté cargando.
       if (resultado.tipo === 'abierta' && resultado.sesion.user.id !== usuarioActual.current) {
         const { sesion } = resultado;
-        if (usuarioActual.current) limpiarDatosDeOtraCuenta();
         setToken(sesion.accessToken);
         setRefreshToken(sesion.refreshToken);
         setUser(sesion.user);
@@ -232,7 +238,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       loading: loading || buscandoSesion,
       error,
       isAuthenticated: Boolean(user),
-      token,
+      token: buscandoSesion ? null : token,
       login,
       register,
       logout,
