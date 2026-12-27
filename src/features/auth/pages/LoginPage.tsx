@@ -1,17 +1,20 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout, LoginForm } from 'overtime-kit';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
 /** El formulario y el marco vienen de overtime-kit; acá sólo queda qué hace esta app al entrar. */
 const LoginPage = () => {
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { addToast } = useToast();
   const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/dashboard';
 
   const ingresar = (email: string, password: string) => login(email, password);
+
+  // Ya tiene sesión (quizás abierta en otra app de Overtime).
+  if (isAuthenticated) return <Navigate to={from} replace />;
 
   return (
     <AuthLayout marca="DT" titulo="Overtime DT" subtitulo="Panel para directores técnicos, entrenadores y staff"

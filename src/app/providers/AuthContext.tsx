@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -14,6 +15,13 @@ import {
 } from '../../features/auth/services/authService';
 import type { Usuario } from '../../shared/utils/types/types';
 import { identificarUsuario } from '../../shared/observabilidad/sentry';
+import {
+  alVolverALaApp,
+  cerrarSesionCompartida,
+  compartirSesion,
+  marcarSesionCompartida,
+  sincronizarSesion,
+} from '../../shared/utils/sesionCompartida';
 
 type AuthContextValue = {
   user: Usuario | null;
@@ -31,6 +39,15 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const TOKEN_STORAGE_KEY = 'overtime_token';
 const REFRESH_TOKEN_STORAGE_KEY = 'overtime_refresh_token';
+
+/** Los tokens que acaba de dejar la sesión compartida: al cambiar de cuenta se borra todo lo demás. */
+const limpiarDatosDeOtraCuenta = () => {
+  const tokens = [getStoredToken(), getStoredRefreshToken()];
+  limpiarSesionPersistida();
+  setStoredToken(tokens[0]);
+  setStoredRefreshToken(tokens[1]);
+  marcarSesionCompartida();
+};
 
 /**
  * Todo lo que la app persiste por sesión vive bajo este prefijo y se borra junto con los
@@ -78,6 +95,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [, setRefreshToken] = useState<string | null>(() => getStoredRefreshToken());
+  // Sin sesión propia se espera a saber si hay una abierta en otra app, para no mostrar el login de más.
+  const [buscandoSesion, setBuscandoSesion] = useState<boolean>(() => !getStoredToken());
+  const usuarioActual = useRef<string | null>(null);
+  usuarioActual.current = user?.id ?? null;
 
   const handleProfileLoad = useCallback(async () => {
     try {
@@ -112,6 +133,31 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   }, [handleProfileLoad, token]);
 
+  /** Toma la sesión abierta (o cerrada) desde otra app de Overtime. */
+  useEffect(() => {
+    const sincronizar = async () => {
+      const resultado = await sincronizarSesion<Usuario>();
+      // Misma cuenta: sólo se renovaron los tokens guardados. Tocar el estado recargaría la pantalla
+      // y se perdería lo que se esté cargando.
+      if (resultado.tipo === 'abierta' && resultado.sesion.user.id !== usuarioActual.current) {
+        const { sesion } = resultado;
+        if (usuarioActual.current) limpiarDatosDeOtraCuenta();
+        setToken(sesion.accessToken);
+        setRefreshToken(sesion.refreshToken);
+        setUser(sesion.user);
+        setError(null);
+      }
+      if (resultado.tipo === 'cerrada') {
+        limpiarSesionPersistida();
+        setUser(null);
+        setToken(null);
+        setRefreshToken(null);
+      }
+    };
+    void sincronizar().finally(() => setBuscandoSesion(false));
+    return alVolverALaApp(() => void sincronizar());
+  }, []);
+
   /**
    * Un efecto que sigue al estado, en vez de avisarle a Sentry en cada uno de los siete lugares
    * donde `user` cambia (login, registro, carga de perfil, logout y los tres catch). Una sola
@@ -127,6 +173,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       const { accessToken, refreshToken: rt, user } = await loginRequest({ email, password });
       setStoredToken(accessToken);
       setStoredRefreshToken(rt);
+      compartirSesion(rt);
       setToken(accessToken);
       setRefreshToken(rt ?? null);
       setUser(user);
@@ -150,6 +197,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       const { accessToken, refreshToken: rt, user } = await registerRequest({ nombre, email, password });
       setStoredToken(accessToken);
       setStoredRefreshToken(rt);
+      compartirSesion(rt);
       setToken(accessToken);
       setRefreshToken(rt ?? null);
       setUser(user);
@@ -168,6 +216,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const logout = useCallback(() => {
     limpiarSesionPersistida();
+    cerrarSesionCompartida(); // después de limpiar: guarda si quedó pendiente avisarle al servidor
     setUser(null);
     setToken(null);
     setRefreshToken(null);
@@ -180,7 +229,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const value = useMemo(
     () => ({
       user,
-      loading,
+      loading: loading || buscandoSesion,
       error,
       isAuthenticated: Boolean(user),
       token,
@@ -189,7 +238,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       logout,
       refreshProfile,
     }),
-    [user, loading, error, token, login, register, logout, refreshProfile]
+    [user, loading, buscandoSesion, error, token, login, register, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
