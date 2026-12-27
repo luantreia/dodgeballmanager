@@ -16,7 +16,9 @@ import {
   actualizarSolicitudEdicion,
   cancelarSolicitudEdicion,
   contarSolicitudesPendientes,
-} from '../index';
+  // Directo del servicio, NO de '../index': ese index reexporta este mismo contexto y el ciclo
+  // rompía el arranque ("Cannot access 'SolicitudesProvider' before initialization").
+} from '../services/solicitudesEdicionService';
 
 /**
  * Estado de la solicitud actual siendo editada/visualizada
