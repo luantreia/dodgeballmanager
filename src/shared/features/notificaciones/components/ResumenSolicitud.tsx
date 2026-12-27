@@ -18,11 +18,19 @@ export interface ContextoSolicitud {
   jugador: { id: string; nombre: string | null } | null;
   organizacion: { id: string; nombre: string } | null;
   temporada?: { id: string; nombre: string | null; competencia: string | null } | null;
+  /** Sólo en reclamos de fichas de jugador. */
+  reclamo?: {
+    disputa: boolean;
+    venceEl: string | null;
+    escaladaPor: 'sin_respuesta' | 'desacuerdo' | null;
+    respuestaDuenio: string | null;
+  } | null;
 }
 
 interface SolicitudResumible {
   tipo: string;
   datosPropuestos?: Record<string, any>;
+  estado?: string;
   creadoPor?: unknown;
   contexto?: ContextoSolicitud | null;
 }
@@ -60,6 +68,41 @@ const Contacto = ({ c }: { c?: { email?: string; whatsapp?: string; instagram?: 
       {ig ? <a className={link} href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer">@{ig}</a> : null}
       {c.otro ? <span>{c.otro}</span> : null}
     </span>
+  );
+};
+
+/** Aprobar una disputa le saca la ficha a su dueño: se confirma antes. */
+export function confirmarSiCambiaDuenio(solicitudes: unknown[]): boolean {
+  const nombres = (solicitudes as SolicitudResumible[])
+    .filter((s) => s.tipo === 'jugador-claim' && s.contexto?.reclamo?.disputa)
+    .map((s) => s.contexto?.jugador?.nombre || 'este jugador');
+  if (!nombres.length) return true;
+  return window.confirm(
+    `Si aprobás, el perfil de ${nombres.join(', ')} pasa a la cuenta de quien lo reclama y el dueño actual deja de administrarlo. ¿Aprobar?`,
+  );
+}
+
+/** Reclamo de una ficha: qué motivo dieron y en manos de quién está. */
+const EstadoReclamo = ({ s }: { s: SolicitudResumible }) => {
+  const r = s.contexto?.reclamo;
+  const motivo = s.datosPropuestos?.motivo;
+  const pendiente = !s.estado || s.estado === 'pendiente';
+  return (
+    <>
+      {motivo ? <span className="mt-1 block">Motivo: “{motivo}”</span> : null}
+      {r?.respuestaDuenio ? <span className="mt-1 block">El dueño actual respondió: “{r.respuestaDuenio}”</span> : null}
+      {r && pendiente ? (
+        <span className="mt-1 block font-medium text-amber-800">
+          {r.escaladaPor === 'desacuerdo'
+            ? 'El dueño actual no está de acuerdo: lo decide un administrador de Overtime.'
+            : r.escaladaPor === 'sin_respuesta'
+              ? 'Nadie respondió a tiempo: lo decide un administrador de Overtime.'
+              : r.venceEl
+                ? `${r.disputa ? 'Primero responde el dueño actual' : 'Primero responde quien administra la ficha'}, hasta el ${fechaCorta(r.venceEl)}. Si no, lo decide Overtime.`
+                : null}
+        </span>
+      ) : null}
+    </>
   );
 };
 
@@ -205,13 +248,15 @@ function resumir(s: SolicitudResumible): Resumen | null {
     case 'usuario-solicitar-admin-equipo':
       return { que: <>{quien} quiere administrar el equipo {equipo ? <B>{equipo}</B> : null}.</>, siAprobas: <>Pasa a ser administrador del equipo.</> };
     case 'usuario-solicitar-admin-jugador':
-      return { que: <>{quien} quiere administrar el perfil de {c?.jugador?.nombre ? <B>{c.jugador.nombre}</B> : 'un jugador'}.</>, siAprobas: <>Pasa a ser administrador de ese perfil.</> };
+      return { que: <>{quien} quiere administrar el perfil de {c?.jugador?.nombre ? <B>{c.jugador.nombre}</B> : 'un jugador'}.<EstadoReclamo s={s} /></>, siAprobas: <>Pasa a ser administrador de ese perfil. El dueño no cambia.</> };
     case 'usuario-solicitar-admin-organizacion':
       return { que: <>{quien} quiere administrar la organización {c?.organizacion?.nombre ? <B>{c.organizacion.nombre}</B> : null}.</>, siAprobas: <>Pasa a ser administrador de la organización.</> };
     case 'jugador-claim':
       return {
-        que: <>{quien} dice que el perfil de {c?.jugador?.nombre ? <B>{c.jugador.nombre}</B> : 'este jugador'} es suyo.</>,
-        siAprobas: <>El perfil queda vinculado a su cuenta.</>,
+        que: <>{quien} dice que el perfil de {c?.jugador?.nombre ? <B>{c.jugador.nombre}</B> : 'este jugador'} es suyo{c?.reclamo?.disputa ? ', pero ya tiene dueño' : ''}.<EstadoReclamo s={s} /></>,
+        siAprobas: c?.reclamo?.disputa
+          ? <>El perfil pasa a su cuenta y el dueño actual deja de administrarlo.</>
+          : <>El perfil queda vinculado a su cuenta.</>,
       };
     case 'sede-reclamar': {
       // `contexto.sede` lo agrega el backend; el tipo generado todavía no lo declara.

@@ -11,6 +11,7 @@ import type { NotificacionesPanelProps } from '../types/notificacionesTypes';
 import { NotificacionesFilters } from './NotificacionesFilters';
 import { NotificacionesTable } from './NotificacionesTable';
 import { getSeleccion, setSeleccion } from './SeleccionAprobacion';
+import { confirmarSiCambiaDuenio } from './ResumenSolicitud';
 
 export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
   title,
@@ -171,6 +172,7 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
 
   // Acciones
   const manejarAprobar = async (s: ISolicitudEdicion) => {
+    if (!confirmarSiCambiaDuenio([s])) return;
     try {
       setAccionando(s._id);
       const seleccion = getSeleccion(s._id);
@@ -197,7 +199,11 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
       setSolicitudes((prev) => prev.map((x) => (x._id === s._id ? { ...updated } : x)));
       onSolicitudUpdate?.({ ...updated });
       setRechazoEdit(null);
-      addToast({ type: 'success', title: 'Solicitud rechazada' });
+      if (updated.estado === 'pendiente') {
+        addToast({ type: 'success', title: 'Respuesta enviada', message: 'Como no están de acuerdo, lo decide un administrador de Overtime.' });
+      } else {
+        addToast({ type: 'success', title: 'Solicitud rechazada' });
+      }
     } catch (e: any) {
       addToast({ type: 'error', title: 'Error al rechazar', message: e?.message });
     } finally {
@@ -230,6 +236,7 @@ export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
   const manejarAprobarSeleccionadas = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
+    if (!confirmarSiCambiaDuenio(solicitudes.filter((s) => selectedIds.has(s._id)))) return;
 
     setAprobandoSeleccion(true);
     try {
