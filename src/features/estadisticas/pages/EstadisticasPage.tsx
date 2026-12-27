@@ -1,4 +1,5 @@
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import { usePermisos } from '../../../app/hooks/usePermisos';
 import { useToken } from '../../../app/providers/AuthContext';
 import SeccionAnalisis from '../components/sections/SeccionAnalisis';
 import BandejaAportes from '../components/BandejaAportes';
@@ -20,6 +21,7 @@ import { useState } from 'react';
 const EstadisticasPage = () => {
   const { equipoSeleccionado } = useEquipo();
   const token = useToken();
+  const puedeCapturar = usePermisos().puede('stats.capture');
   // Sube cuando un aporte aceptado cambia la planilla del equipo: remonta el análisis.
   const [version, setVersion] = useState(0);
 
@@ -50,6 +52,7 @@ const EstadisticasPage = () => {
         equipoId={equipoSeleccionado.id}
         equipoNombre={equipoSeleccionado.nombre}
         token={token ?? ''}
+        puedeCapturar={puedeCapturar}
       />
     </div>
   );

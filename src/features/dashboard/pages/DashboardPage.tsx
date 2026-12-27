@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import EstadisticaCard from '../../../shared/components/EstadisticaCard/EstadisticaCard';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import { usePermisos } from '../../../app/hooks/usePermisos';
 import { getPartidos } from '../../partidos/services/partidoService';
 // Ranking reusable section
 import { SeccionTop5estadisticasDirectas } from '../../estadisticas/components/sections/SeccionTop5estadisticasDirectas';
@@ -16,6 +17,7 @@ import { getResumenOficialEquipo, type ResumenOficialEquipo } from '../../estadi
 
 const DashboardPage = () => {
   const { equipoSeleccionado, loading: loadingEquipo } = useEquipo();
+  const { esAdmin, puede } = usePermisos();
   const [proximosPartidos, setProximosPartidos] = useState<Partido[]>([]);
   const [notificacionesPendientes, setNotificacionesPendientes] = useState<number>(0);
   const [resumenEquipo, setResumenEquipo] = useState<ResumenOficialEquipo | null>(null);
@@ -160,7 +162,7 @@ const DashboardPage = () => {
         mí». Y la misma información vivía en tres lugares —esta tarjeta, la campanita y la página
         de Notificaciones— sin que ninguno la resolviera.
       */}
-      {notificacionesPendientes > 0 ? (
+      {esAdmin && notificacionesPendientes > 0 ? (
         <section className="rounded-2xl border border-brand-200 bg-brand-50/60 p-4">
           <h2 className="text-sm font-bold uppercase tracking-wide text-brand-800">
             Te esperan {notificacionesPendientes}{' '}
@@ -172,7 +174,7 @@ const DashboardPage = () => {
         </section>
       ) : null}
 
-      <PrimerosPasos equipoId={equipoSeleccionado.id} verificado={!!equipoSeleccionado.verificado} />
+      {esAdmin ? <PrimerosPasos equipoId={equipoSeleccionado.id} verificado={!!equipoSeleccionado.verificado} /> : null}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {statsCards.map((card) => (
@@ -180,9 +182,7 @@ const DashboardPage = () => {
         ))}
       </section>
 
-        <div className="flex flex-col gap-4 ">
-          <SeccionTop5estadisticasDirectas equipoId={equipoSeleccionado.id} />
-        </div>
+      {puede('stats.view_private') ? <SeccionTop5estadisticasDirectas equipoId={equipoSeleccionado.id} /> : null}
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-4">

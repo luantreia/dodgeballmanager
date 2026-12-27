@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import { usePermisos } from '../../../app/hooks/usePermisos';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
 import {
@@ -50,6 +51,7 @@ const claseAsistencia = (valor: number | null): string => {
  */
 const EntrenamientosPage = () => {
   const { equipoSeleccionado } = useEquipo();
+  const puedeEditar = usePermisos().puede('trainings.manage');
   const { addToast } = useToast();
 
   const [entrenamientos, setEntrenamientos] = useState<EntrenamientoResumen[]>([]);
@@ -183,10 +185,11 @@ const EntrenamientosPage = () => {
       />
 
       {pestania === 'tests' ? (
-        <SeccionTests equipoId={equipoSeleccionado.id} />
+        <SeccionTests equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
       ) : (
       <>
 
+      {puedeEditar && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
         <h2 className="text-base font-semibold text-slate-900">Nuevo entrenamiento</h2>
         <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={crear}>
@@ -233,6 +236,7 @@ const EntrenamientosPage = () => {
           </button>
         </form>
       </section>
+      )}
 
       {resumen && resumen.jugadores.length > 0 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
@@ -313,6 +317,8 @@ const EntrenamientosPage = () => {
                     {presentes}/{total}
                   </span>
 
+                  {puedeEditar && (
+                  <>
                   <button
                     type="button"
                     onClick={() => setAbierto(e._id)}
@@ -354,6 +360,8 @@ const EntrenamientosPage = () => {
                   >
                     Eliminar
                   </button>
+                  </>
+                  )}
                 </li>
               );
             })}

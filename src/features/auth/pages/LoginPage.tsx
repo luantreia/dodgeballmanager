@@ -21,7 +21,7 @@ const LoginPage = () => {
       pie={
         <p>
           ¿Todavía no tenés cuenta?{' '}
-          <Link to="/registro" className="font-semibold text-brand-300 underline hover:text-brand-200">
+          <Link to="/registro" state={location.state} className="font-semibold text-brand-300 underline hover:text-brand-200">
             Crear una
           </Link>
         </p>

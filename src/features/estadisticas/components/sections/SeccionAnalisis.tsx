@@ -34,6 +34,8 @@ type Props = {
   equipoId: string;
   equipoNombre?: string;
   token: string;
+  /** Sin esto sólo mira: no se ofrece scoutear ni cargar planillas. */
+  puedeCapturar: boolean;
 };
 
 type Vista =
@@ -73,7 +75,7 @@ const PESTANAS: Array<{ id: Pestana; label: string }> = [
  * Sólo se monta la pestaña activa, así que las agregaciones de las otras no se calculan: entrar a
  * la pantalla ya no enumera las combinaciones de sinergias de todos los sets del historial.
  */
-const SeccionAnalisis = ({ equipoId, equipoNombre, token }: Props) => {
+const SeccionAnalisis = ({ equipoId, equipoNombre, token, puedeCapturar }: Props) => {
   const { addToast } = useToast();
   const [partidos, setPartidos] = useState<PartidoTimeline[]>([]);
   const [filas, setFilas] = useState<FilaAnalitica[]>([]);
@@ -354,7 +356,7 @@ const SeccionAnalisis = ({ equipoId, equipoNombre, token }: Props) => {
         {/* El timeline solo trae partidos donde el equipo jugó — si el único que tenías se
             borró, esta pantalla se queda vacía y el botón de la barra de abajo nunca se monta.
             Sin esto no habría forma de llegar a la planilla que quedó huérfana. */}
-        <div className="text-center">
+        {puedeCapturar && <div className="text-center">
           <button
             type="button"
             onClick={() => setVerHuerfanas(true)}
@@ -362,7 +364,7 @@ const SeccionAnalisis = ({ equipoId, equipoNombre, token }: Props) => {
           >
             ¿Tenías una planilla de un partido que se borró? Buscala acá
           </button>
-        </div>
+        </div>}
         {verHuerfanas && (
           <ModalPlanillasHuerfanas equipoId={equipoId} onClose={() => setVerHuerfanas(false)} onCambio={cargar} />
         )}
@@ -406,6 +408,8 @@ const SeccionAnalisis = ({ equipoId, equipoNombre, token }: Props) => {
 
           {selectorPerspectiva}
 
+          {puedeCapturar && (
+          <>
           <button
             type="button"
             onClick={() => setScouteando(true)}
@@ -421,6 +425,8 @@ const SeccionAnalisis = ({ equipoId, equipoNombre, token }: Props) => {
           >
             Planillas sin partido
           </button>
+          </>
+          )}
 
           {/* Baja el recorte que está a la vista, no todo el historial — ver `ExportarDatos`. */}
           <ExportarDatos

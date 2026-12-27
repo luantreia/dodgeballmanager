@@ -41,13 +41,14 @@ export interface Equipo {
   id: string;
   nombre: string;
   logoUrl?: string;
-  staff?: string[];
   descripcion?: string;
   redesSociales?: RedesSociales;
   /** Un equipo sin verificar opera normalmente pero no puede inscribirse a competencias. */
   verificado?: boolean;
   /** Cuándo el DT pidió la verificación (null si nunca la pidió). */
   verificacionSolicitadaEn?: string | null;
+  /** Con qué entra quien lo mira: `team.*` si administra. Ver `usePermisos`. */
+  misPermisos?: string[];
 }
 
 // ========================================

@@ -271,7 +271,7 @@ export const ModalPartidoAdmin = ({ partidoId, token, onClose, onPartidoEliminad
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${canEditStats ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-600'}`}>
                   {canEditStats ? 'Puede editar estadisticas' : 'Edicion restringida'}
                 </span>
-                {permisosPartido?.canManageLineup ? (
+                {permisosPartido?.canManageLineup || permisosPartido?.equiposFormacion?.length ? (
                   <button
                     type="button"
                     onClick={() => setAlineacionModalAbierta(true)}
@@ -389,11 +389,13 @@ export const ModalPartidoAdmin = ({ partidoId, token, onClose, onPartidoEliminad
           )}
         </div>
 
+        {permisosPartido?.canManage ? (
         <ConfiguracionAvanzadaSection
           partido={partido}
           onCambiarModoVisualizacion={handleCambiarModoVisualizacion}
           onEliminarPartido={handleEliminarPartido}
         />
+        ) : null}
       </div>
 
       {capturaSetAbierta && (

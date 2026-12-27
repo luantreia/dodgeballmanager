@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import { usePermisos } from '../../../app/hooks/usePermisos';
 import { getContratosNoActivos, getJugadoresEquipo } from '../services/jugadorEquipoService';
 import type { Jugador, ContratoJugadorResumen } from '../../../shared/utils/types/types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -24,6 +25,7 @@ import SeccionRatings from './SeccionRatings';
 const SeccionPlantel = () => {
   const { addToast } = useToast();
   const { equipoSeleccionado } = useEquipo();
+  const { esAdmin, puede } = usePermisos();
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,12 +107,13 @@ const SeccionPlantel = () => {
   return (
     <div className="space-y-6">
       {/* Las solicitudes van primero: son lo único de esta pantalla que espera una decisión. */}
-      <SolicitudesPendientesSection equipoId={equipoSeleccionado.id} onRefresh={refreshData} />
+      {esAdmin ? <SolicitudesPendientesSection equipoId={equipoSeleccionado.id} onRefresh={refreshData} /> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-500">
           {jugadores.length} {jugadores.length === 1 ? 'jugador con contrato vigente' : 'jugadores con contrato vigente'}
         </p>
+        {esAdmin ? (
         <button
           type="button"
           onClick={() => setAgregarAbierto(true)}
@@ -118,6 +121,7 @@ const SeccionPlantel = () => {
         >
           + Agregar jugador
         </button>
+        ) : null}
       </div>
 
       {error ? (
@@ -130,7 +134,8 @@ const SeccionPlantel = () => {
         <JugadoresListSection
           jugadores={jugadores}
           equipoId={equipoSeleccionado.id}
-          onVerContratosNoActivos={handleVerContratosNoActivos}
+          onVerContratosNoActivos={esAdmin ? handleVerContratosNoActivos : undefined}
+          puedeEditar={puede('lineup.manage')}
           onSolicitudSuccess={refreshData}
         />
       )}

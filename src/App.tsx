@@ -7,6 +7,8 @@ import Navbar from './app/layout/Navbar';
 import MobileTabBar from './app/layout/MobileTabBar';
 import IndicadorSinConexion from './shared/components/IndicadorSinConexion';
 import { ErrorBoundary } from './shared/components/ui';
+import { useAuth } from './app/providers/AuthContext';
+import { EQUIPO_STORAGE_KEY } from './app/providers/EquipoContext';
 
 /**
  * Cada página en su propio chunk.
@@ -27,6 +29,7 @@ const RegistroPage = lazy(() => import('./features/auth/pages/RegistroPage'));
 const OlvidePasswordPage = lazy(() => import('./features/auth/pages/OlvidePasswordPage'));
 const ResetPasswordPage = lazy(() => import('./features/auth/pages/ResetPasswordPage'));
 const VerificarEmailPage = lazy(() => import('./features/auth/pages/VerificarEmailPage'));
+const InvitacionPage = lazy(() => import('./shared/features/staff/InvitacionPage'));
 const OnboardingPage = lazy(() => import('./features/onboarding/pages/OnboardingPage'));
 
 /**
@@ -53,6 +56,7 @@ const CargandoRuta = () => (
 
 const App = () => {
   const { pathname } = useLocation();
+  const { isAuthenticated, user } = useAuth();
   const pantallaCompleta = RUTAS_SIN_CHROME.some((ruta) => pathname.startsWith(ruta));
 
   const rutas = (
@@ -62,6 +66,21 @@ const App = () => {
       <Route path="/olvide-password" element={<OlvidePasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/verificar-email/:token" element={<VerificarEmailPage />} />
+      {/* Pública: se abre desde el link que manda el admin, con o sin cuenta. */}
+      <Route
+        path="/invitacion/:token"
+        element={
+          <InvitacionPage
+            autenticado={isAuthenticated}
+            cuenta={user?.email}
+            crearCuenta={{ to: '/registro' }}
+            onSumado={(equipoId) => {
+              localStorage.setItem(EQUIPO_STORAGE_KEY, equipoId);
+              window.location.assign('/dashboard');
+            }}
+          />
+        }
+      />
       <Route
         path="/onboarding"
         element={

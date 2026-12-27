@@ -22,7 +22,7 @@ type EquipoContextValue = {
 
 const EquipoContext = createContext<EquipoContextValue | undefined>(undefined);
 
-const EQUIPO_STORAGE_KEY = 'overtime_equipo_actual';
+export const EQUIPO_STORAGE_KEY = 'overtime_equipo_actual';
 
 export const EquipoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [equipos, setEquipos] = useState<Equipo[]>([]);

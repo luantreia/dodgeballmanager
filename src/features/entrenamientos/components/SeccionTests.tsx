@@ -16,7 +16,7 @@ import {
 import { getResumenAsistencia, type ResumenJugador } from '../services/entrenamientoService';
 import { DataTable } from 'overtime-kit';
 
-type Props = { equipoId: string };
+type Props = { equipoId: string; puedeEditar: boolean };
 
 const hoyISO = () => {
   const d = new Date();
@@ -39,7 +39,7 @@ const ETIQUETA_DIRECCION: Record<TipoTestMejorEs, string> = {
  * no es el día en que se midió sino la serie: "pasó de 38 a 44 cm en tres meses". Se toman cada
  * tanto y no siempre a todo el plantel, así que colgarlos de la sesión partiría esa serie.
  */
-const SeccionTests = ({ equipoId }: Props) => {
+const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
   const { addToast } = useToast();
 
   const [tipos, setTipos] = useState<TipoTest[]>([]);
@@ -214,6 +214,7 @@ const SeccionTests = ({ equipoId }: Props) => {
         funciona la sección y ⋯ para acciones sobre un ítem. Mezclarlas hace que no se encuentre
         ninguna de las dos.
       */}
+      {puedeEditar && (
       <div className="flex justify-end">
         <button
           type="button"
@@ -227,6 +228,7 @@ const SeccionTests = ({ equipoId }: Props) => {
           {catalogoAbierto ? 'Cerrar catálogo' : 'Qué mide tu equipo'}
         </button>
       </div>
+      )}
 
       {catalogoAbierto && (
       <section aria-label="Catálogo de tests" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
@@ -323,7 +325,7 @@ const SeccionTests = ({ equipoId }: Props) => {
       )}
 
       {/* ---------- carga de una jornada ---------- */}
-      {tipos.length > 0 && (
+      {puedeEditar && tipos.length > 0 && (
         <section aria-label="Cargar mediciones" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
           <header className="mb-3">
             <h2 className="text-base font-semibold text-slate-900">Cargar mediciones</h2>

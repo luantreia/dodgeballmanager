@@ -52,7 +52,7 @@ const partido = (id: string, over: Partial<PartidoTimeline> = {}): PartidoTimeli
 const montar = () =>
   render(
     <ToastProvider>
-      <SeccionAnalisis equipoId="e1" equipoNombre="Mi equipo" token="t" />
+      <SeccionAnalisis equipoId="e1" equipoNombre="Mi equipo" token="t" puedeCapturar />
     </ToastProvider>,
   );
 

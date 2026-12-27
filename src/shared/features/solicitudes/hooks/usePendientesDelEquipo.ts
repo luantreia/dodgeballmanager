@@ -55,7 +55,8 @@ const refrescar = async (): Promise<void> => {
 export const usePendientesDelEquipo = (): number => {
   const { isAuthenticated } = useAuth();
   const { equipoSeleccionado } = useEquipo();
-  const equipoId = equipoSeleccionado?.id ?? null;
+  // Aprobar es de quien administra: al resto del staff no se le marca nada pendiente.
+  const equipoId = equipoSeleccionado?.misPermisos?.includes('team.*') ? equipoSeleccionado.id : null;
 
   const [cantidad, setCantidad] = useState(0);
 

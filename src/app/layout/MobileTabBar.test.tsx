@@ -11,6 +11,10 @@ jest.mock('../providers/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: mockAutenticado, logout: mockLogout }),
 }));
 
+jest.mock('../providers/EquipoContext', () => ({
+  useEquipo: () => ({ equipoSeleccionado: { id: 'e1', misPermisos: ['team.*'] } }),
+}));
+
 jest.mock('../../shared/features/solicitudes/hooks/usePendientesDelEquipo', () => ({
   usePendientesDelEquipo: () => mockPendientes,
 }));

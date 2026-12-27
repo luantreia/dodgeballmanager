@@ -7,6 +7,7 @@ import EstadoVacio from '../../../shared/components/EstadoVacio/EstadoVacio';
 import PartidoCalendar from '../../../shared/components/PartidoCalendar/PartidoCalendar';
 import SeccionCompetencias from '../../competencias/components/SeccionCompetencias';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import { usePermisos } from '../../../app/hooks/usePermisos';
 import { actualizarPartido, getPartido, getPartidos, getTemporadasByCompetencia, getFasesByTemporada } from '../services/partidoService';
 import type { Partido } from '../../../shared/utils/types/types';
 import { ModalPartidoAdmin, ModalSolicitudEditarPartido } from '../components';
@@ -24,6 +25,9 @@ type FiltroTipoPartido = 'todos' | 'competencia' | 'amistoso';
 const PartidosPage = () => {
   const token = useToken();
   const { equipoSeleccionado } = useEquipo();
+  const { puede } = usePermisos();
+  const manejaFormacion = puede('lineup.manage');
+  const cargaStats = puede('stats.capture');
   const { addToast } = useToast();
   const [proximos, setProximos] = useState<Partido[]>([]);
   const [recientes, setRecientes] = useState<Partido[]>([]);
@@ -309,8 +313,21 @@ const PartidosPage = () => {
       const estado = partido.estado ?? 'programado';
       const rival = partido.equipoVisitante?.nombre ?? partido.rival ?? 'el rival';
 
-      const alineacionDisponible = !esCompetencia;
-      const puedeReanudar = estado === 'suspendido' && !esCompetencia;
+      // Quien no carga nada (ej. preparador físico) sólo mira los datos.
+      if (!manejaFormacion && !cargaStats) {
+        return (
+          <button
+            type="button"
+            onClick={() => handleAbrirInformacion(partido.id)}
+            className="min-h-[2.75rem] flex-1 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700 transition [touch-action:manipulation] hover:bg-slate-50 sm:flex-none"
+          >
+            Datos del partido
+          </button>
+        );
+      }
+
+      const alineacionDisponible = !esCompetencia && manejaFormacion;
+      const puedeReanudar = estado === 'suspendido' && !esCompetencia && manejaFormacion;
       const primariaEsAlineacion = estado === 'programado' && alineacionDisponible;
 
       const etiquetaGestionar =
@@ -408,6 +425,7 @@ const PartidosPage = () => {
       */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-slate-900">Partidos</h1>
+        {manejaFormacion ? (
         <button
           type="button"
           onClick={handleAbrirCrear}
@@ -415,6 +433,7 @@ const PartidosPage = () => {
         >
           + Amistoso
         </button>
+        ) : null}
       </header>
 
       <Tabs

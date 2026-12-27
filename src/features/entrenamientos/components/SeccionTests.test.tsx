@@ -49,7 +49,7 @@ const evolucion = (over: Partial<testService.EvolucionJugador>): testService.Evo
 const montar = () =>
   render(
     <ToastProvider>
-      <SeccionTests equipoId="e1" />
+      <SeccionTests equipoId="e1" puedeEditar />
     </ToastProvider>,
   );
 

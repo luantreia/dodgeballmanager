@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import  ModalBase  from '../../../../shared/components/ModalBase/ModalBase';
-import { getAlineacion, guardarAlineacion, crearJugadorPartido, eliminarJugadorPartido, getPartidoDetallado } from '../../services/partidoService';
+import { cambiarRolJugadorPartido, getAlineacion, getMisPermisosPartido, crearJugadorPartido, eliminarJugadorPartido, getPartidoDetallado } from '../../services/partidoService';
 import { getJugadoresEquipo } from '../../../jugadores/services/jugadorEquipoService';
 import type { Jugador, JugadorPartido } from '../../../../shared/utils/types/types';
 import { useToast } from '../../../../shared/components/Toast/ToastProvider';
@@ -69,6 +69,10 @@ export const ModalAlineacionPartido = ({
   const [jugadoresVisitante, setJugadoresVisitante] = useState<JugadorOption[]>([]);
   const [equipoLocalId, setEquipoLocalId] = useState<string | undefined>(undefined);
   const [equipoVisitanteId, setEquipoVisitanteId] = useState<string | undefined>(undefined);
+  // Un equipo carga su formación; la del rival, sólo quien gestiona el partido.
+  const [equiposEditables, setEquiposEditables] = useState<string[]>([]);
+  const puedeLocal = !!equipoLocalId && equiposEditables.includes(equipoLocalId);
+  const puedeVisitante = !!equipoVisitanteId && equiposEditables.includes(equipoVisitanteId);
   const [equipoLocalNombre, setEquipoLocalNombre] = useState<string>('Equipo Local');
   const [equipoVisitanteNombre, setEquipoVisitanteNombre] = useState<string>('Equipo Visitante');
   const [alineacion, setAlineacion] = useState<JugadorPartido[]>([]);
@@ -93,8 +97,9 @@ export const ModalAlineacionPartido = ({
         const equipoLocalNombre = (typeof partido.equipoLocal === 'string') ? 'Local' : (partido.equipoLocal?.nombre ?? 'Local');
         const equipoVisitanteNombre = (typeof partido.equipoVisitante === 'string') ? 'Visitante' : (partido.equipoVisitante?.nombre ?? 'Visitante');
 
-        const [alineacionActual, jugadoresEquipoLocal, jugadoresEquipoVisitante] = await Promise.all([
+        const [alineacionActual, permisos, jugadoresEquipoLocal, jugadoresEquipoVisitante] = await Promise.all([
           getAlineacion(partidoId),
+          getMisPermisosPartido(partidoId),
           localId ? getJugadoresEquipo({ equipoId: localId, estado: 'activo' }) : Promise.resolve([] as Jugador[]),
           visitanteId ? getJugadoresEquipo({ equipoId: visitanteId, estado: 'activo' }) : Promise.resolve([] as Jugador[]),
         ]);
@@ -102,6 +107,9 @@ export const ModalAlineacionPartido = ({
         if (!isActive) return;
 
         setAlineacion(alineacionActual);
+        setEquiposEditables(
+          permisos.canManageLineup ? [localId, visitanteId].filter((id): id is string => !!id) : permisos.equiposFormacion ?? [],
+        );
         setEquipoLocalId(localId);
         setEquipoVisitanteId(visitanteId);
         setEquipoLocalNombre(equipoLocalNombre);
@@ -168,18 +176,18 @@ export const ModalAlineacionPartido = ({
       setSaving(true);
       setError(null);
 
-      const jugadoresPayload = Object.entries(rolesPorJugador).reduce(
-        (acc, [jugadorId, rol]) => {
-          if (isRolAsignable(rol)) {
-            acc.push({ jugadorId, rol });
-          }
-          return acc;
-        },
-        [] as { jugadorId: string; rol: Exclude<RolAlineacion, 'ninguno'> }[],
+      const originales = buildInitialRoles(alineacion);
+      const cambios = Object.entries(rolesPorJugador).filter(
+        ([jugadorId, rol]) => jugadorPartidoPorJugador[jugadorId] && rol !== (originales[jugadorId] ?? 'jugador'),
       );
-
-      const alineacionGuardada = await guardarAlineacion(partidoId, { jugadores: jugadoresPayload });
-      onSaved?.(alineacionGuardada);
+      await Promise.all(
+        cambios.map(async ([jugadorId, rol]) => {
+          const id = jugadorPartidoPorJugador[jugadorId];
+          if (isRolAsignable(rol)) await cambiarRolJugadorPartido(id, rol);
+          else await eliminarJugadorPartido(id);
+        }),
+      );
+      onSaved?.(await getAlineacion(partidoId));
       addToast({ type: 'success', title: 'Alineación guardada', message: 'Los roles fueron actualizados' });
       onClose();
     } catch (err) {
@@ -265,7 +273,7 @@ export const ModalAlineacionPartido = ({
     >
       <div className="space-y-6 p-6">
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          {puedeLocal && <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="mb-2 text-sm font-medium text-slate-800">Agregar al {equipoLocalNombre}</p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[220px]">
@@ -289,9 +297,9 @@ export const ModalAlineacionPartido = ({
                 Agregar
               </button>
             </div>
-          </div>
+          </div>}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          {puedeVisitante && <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="mb-2 text-sm font-medium text-slate-800">Agregar al {equipoVisitanteNombre}</p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[220px]">
@@ -315,7 +323,7 @@ export const ModalAlineacionPartido = ({
                 Agregar
               </button>
             </div>
-          </div>
+          </div>}
         </div>
         {error ? (
           <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -356,6 +364,8 @@ export const ModalAlineacionPartido = ({
                           </div>
                         </div>
                         <div className="flex w-1/2 flex-wrap items-center justify-end gap-2">
+                          {puedeLocal ? (
+                          <>
                           <select
                             value={rolesPorJugador[jid] ?? ((it as any).rol as RolAlineacion) ?? 'ninguno'}
                             onChange={(event) => handleChangeRol(jid, event.target.value as RolAlineacion)}
@@ -373,6 +383,10 @@ export const ModalAlineacionPartido = ({
                           >
                             Quitar
                           </button>
+                          </>
+                          ) : (
+                            <span className="text-xs text-slate-500">{(it as any).rol === 'entrenador' ? 'Entrenador' : 'Jugador'}</span>
+                          )}
                         </div>
                       </div>
                     );
@@ -399,6 +413,8 @@ export const ModalAlineacionPartido = ({
                           </div>
                         </div>
                         <div className="flex w-1/2 flex-wrap items-center justify-end gap-2">
+                          {puedeVisitante ? (
+                          <>
                           <select
                             value={rolesPorJugador[jid] ?? ((it as any).rol as RolAlineacion) ?? 'ninguno'}
                             onChange={(event) => handleChangeRol(jid, event.target.value as RolAlineacion)}
@@ -416,6 +432,10 @@ export const ModalAlineacionPartido = ({
                           >
                             Quitar
                           </button>
+                          </>
+                          ) : (
+                            <span className="text-xs text-slate-500">{(it as any).rol === 'entrenador' ? 'Entrenador' : 'Jugador'}</span>
+                          )}
                         </div>
                       </div>
                     );

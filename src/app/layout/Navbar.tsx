@@ -4,7 +4,8 @@ import { Bars3Icon } from '@heroicons/react/24/outline';
 import { useAuth } from '../providers/AuthContext';
 import TeamSelector from '../../features/equipo/components/TeamSelector';
 import CampanaAvisos from '../../features/notificaciones/components/CampanaAvisos';
-import { PRINCIPALES, SECUNDARIAS } from './navegacion';
+import { usePermisos } from '../hooks/usePermisos';
+import { destinosDe } from './navegacion';
 
 /**
  * Barra superior, unificada con la de Overtime Public: marca a la izquierda y, a la derecha, los
@@ -16,6 +17,7 @@ export default function Navbar() {
   const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { principales, secundarias } = destinosDe(usePermisos().puede);
   const [masAbierto, setMasAbierto] = useState(false);
   const masRef = useRef<HTMLDivElement>(null);
 
@@ -28,7 +30,7 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', alClickear);
   }, []);
 
-  const masActivo = SECUNDARIAS.some((l) => pathname.startsWith(l.to));
+  const masActivo = secundarias.some((l) => pathname.startsWith(l.to));
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/70 backdrop-blur">
@@ -50,7 +52,7 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <nav aria-label="Navegación" className="hidden items-center gap-2 text-sm font-medium text-slate-600 lg:flex">
-              {PRINCIPALES.map(({ to, label, Icon }) => (
+              {principales.map(({ to, label, Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -79,7 +81,7 @@ export default function Navbar() {
                 </button>
                 {masAbierto && (
                   <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
-                    {SECUNDARIAS.map(({ to, label, Icon }) => (
+                    {secundarias.map(({ to, label, Icon }) => (
                       <NavLink
                         key={to}
                         to={to}

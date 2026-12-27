@@ -3,6 +3,7 @@ import CompetenciaCard from '../../../shared/components/CompetenciaCard';
 import DetalleCompetencia from './DetalleCompetencia';
 import PedidoVerificacion from './PedidoVerificacion';
 import { useEquipo } from '../../../app/providers/EquipoContext';
+import { usePermisos } from '../../../app/hooks/usePermisos';
 import { getParticipaciones } from '../services/equipoCompetenciaService';
 import type { EquipoCompetencia } from '../../../shared/utils/types/types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -12,6 +13,7 @@ import { opcionesTemporadasParaEquipo, crearSolicitudParticipacionTemporada, typ
 const SeccionCompetencias = () => {
   const { addToast } = useToast();
   const { equipoSeleccionado } = useEquipo();
+  const { esAdmin } = usePermisos();
   const [participaciones, setParticipaciones] = useState<EquipoCompetencia[]>([]);
   const [abierta, setAbierta] = useState<{ id: string; nombre: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -114,7 +116,7 @@ const SeccionCompetencias = () => {
   return (
     <div className="space-y-6">
 
-      {equipoSeleccionado.verificado === false ? (
+      {!esAdmin ? null : equipoSeleccionado.verificado === false ? (
         <PedidoVerificacion
           equipoId={equipoSeleccionado.id}
           nombre={equipoSeleccionado.nombre}

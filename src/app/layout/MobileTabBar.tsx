@@ -3,7 +3,8 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Bars3Icon } from '@heroicons/react/24/outline';
 import { useAuth } from '../providers/AuthContext';
 import { usePendientesDelEquipo } from '../../shared/features/solicitudes/hooks/usePendientesDelEquipo';
-import { PRINCIPALES, SECUNDARIAS } from './navegacion';
+import { usePermisos } from '../hooks/usePermisos';
+import { destinosDe } from './navegacion';
 
 /**
  * Barra inferior del celular, unificada con la de Overtime Public: sólo íconos (el nombre queda
@@ -14,6 +15,7 @@ export default function MobileTabBar() {
   const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { principales, secundarias } = destinosDe(usePermisos().puede);
   const pendientes = usePendientesDelEquipo();
   const [abierto, setAbierto] = useState(false);
   const masRef = useRef<HTMLButtonElement>(null);
@@ -33,7 +35,7 @@ export default function MobileTabBar() {
 
   if (!isAuthenticated) return null;
 
-  const masActivo = SECUNDARIAS.some((l) => pathname.startsWith(l.to));
+  const masActivo = secundarias.some((l) => pathname.startsWith(l.to));
 
   return (
     <>
@@ -41,8 +43,8 @@ export default function MobileTabBar() {
         aria-label="Navegación principal"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <ul className="grid grid-cols-5">
-          {PRINCIPALES.map(({ to, label, Icon }) => (
+        <ul className="grid auto-cols-fr grid-flow-col">
+          {principales.map(({ to, label, Icon }) => (
             <li key={to}>
               <NavLink
                 to={to}
@@ -91,7 +93,7 @@ export default function MobileTabBar() {
           >
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" />
             <div className="flex flex-col gap-1">
-              {SECUNDARIAS.map(({ to, label, Icon }) => (
+              {secundarias.map(({ to, label, Icon }) => (
                 <NavLink
                   key={to}
                   to={to}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -10,6 +10,7 @@ import {
   type EquipoOpcion,
 } from '../../equipo/services/equipoService';
 import { getSolicitudesEdicion } from '../../../shared/features/solicitudes';
+import { invitacionRecordada } from '../../../shared/features/staff/staffService';
 
 type Modo = 'crear' | 'unirme';
 
@@ -31,6 +32,7 @@ const OnboardingPage = () => {
   const { addToast } = useToast();
 
   const [modo, setModo] = useState<Modo>('crear');
+  const [invitacion] = useState(invitacionRecordada);
 
   const [nombre, setNombre] = useState('');
   const [tipo, setTipo] = useState('club');
@@ -169,8 +171,19 @@ const OnboardingPage = () => {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Para empezar necesitás un equipo. Creá uno nuevo o pedí acceso a uno que ya esté en la plataforma.
+          Si te sumás al staff de un equipo, pedile a su admin un link de invitación.
         </p>
       </header>
+
+      {invitacion ? (
+        <Link
+          to={`/invitacion/${invitacion}`}
+          className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm font-semibold text-brand-800 hover:bg-brand-100"
+        >
+          Tenés una invitación al staff de un equipo
+          <span aria-hidden="true">Ver →</span>
+        </Link>
+      ) : null}
 
       <div className="mb-6 inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
         <button

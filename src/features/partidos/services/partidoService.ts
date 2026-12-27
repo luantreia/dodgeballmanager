@@ -46,13 +46,6 @@ type PartidoCreatePayload = {
   categoria: 'Masculino' | 'Femenino' | 'Mixto' | 'Libre';
 };
 
-type AlineacionPayload = {
-  jugadores: Array<{
-    jugadorId: string;
-    rol: 'jugador' | 'entrenador';
-  }>;
-};
-
 type AsistenciaPayload = {
   confirmoAsistencia: boolean;
   notas?: string;
@@ -386,8 +379,11 @@ export type PermisosPartido = {
   partidoId: string;
   esCompetencia: boolean;
   canManageLineup: boolean;
+  /** En un amistoso, los equipos cuya formación puede cargar aunque no gestione el partido. */
+  equiposFormacion?: string[];
   canManageSets: boolean;
   canSetResultado: boolean;
+  canManage: boolean;
   /**
    * `stats.capture` se evalúa por equipo, así que viene uno por lado. Un DT normalmente puede
    * cargar las estadísticas de su plantel y no las del rival: la grilla del lado que no puede
@@ -409,10 +405,10 @@ export const getMisPermisosPartido = (partidoId: string) =>
 export const getAlineacion = (partidoId: string) =>
   authFetch<JugadorPartido[]>(`/jugador-partido?partido=${partidoId}`);
 
-export const guardarAlineacion = (partidoId: string, payload: AlineacionPayload) =>
-  authFetch<JugadorPartido[]>(`/jugador-partido/${partidoId}`, {
+export const cambiarRolJugadorPartido = (jugadorPartidoId: string, rol: 'jugador' | 'entrenador') =>
+  authFetch<JugadorPartido>(`/jugador-partido/${jugadorPartidoId}`, {
     method: 'PUT',
-    body: payload,
+    body: { rol },
   });
 
 export const registrarAsistencia = (jugadorPartidoId: string, payload: AsistenciaPayload) =>

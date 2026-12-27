@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
@@ -18,6 +18,10 @@ const inputClass =
 const RegistroPage = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Vino de una invitación al staff: vuelve ahí en vez de armar un equipo propio.
+  const desde = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+  const destino = desde?.startsWith('/invitacion/') ? desde : null;
   const { addToast } = useToast();
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
@@ -47,10 +51,10 @@ const RegistroPage = () => {
       addToast({
         type: 'success',
         title: 'Cuenta creada',
-        message: 'Ahora armá tu equipo para empezar.',
+        message: destino ? 'Ahora aceptá la invitación.' : 'Ahora armá tu equipo para empezar.',
       });
       // Recién registrado: todavía no administra ningún equipo.
-      navigate('/onboarding', { replace: true });
+      navigate(destino ?? '/onboarding', { replace: true });
     } catch (err) {
       const detalles = (err as any)?.details;
       const message =
@@ -162,7 +166,7 @@ const RegistroPage = () => {
 
         <p className="mt-6 text-center text-sm text-slate-200/80">
           ¿Ya tenés cuenta?{' '}
-          <Link to="/login" className="font-semibold text-brand-300 underline hover:text-brand-200">
+          <Link to="/login" state={location.state} className="font-semibold text-brand-300 underline hover:text-brand-200">
             Iniciar sesión
           </Link>
         </p>

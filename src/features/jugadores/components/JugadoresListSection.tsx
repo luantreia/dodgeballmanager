@@ -7,6 +7,8 @@ interface JugadoresListSectionProps {
   equipoId: string;
   onVerContratosNoActivos?: () => void;
   onSolicitudSuccess?: () => void;
+  /** Pedir un cambio en el contrato (lo aprueba quien administra). */
+  puedeEditar: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
   equipoId,
   onVerContratosNoActivos,
   onSolicitudSuccess,
+  puedeEditar,
 }) => {
   const [editingContratoId, setEditingContratoId] = useState<string | null>(null);
 
@@ -96,7 +99,7 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
                   <th className="px-6 py-3">Número</th>
                   <th className="px-6 py-3">Estado</th>
                   <th className="px-6 py-3">Contrato</th>
-                  <th className="px-6 py-3 text-right">Acciones</th>
+                  {puedeEditar ? <th className="px-6 py-3 text-right">Acciones</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white text-sm text-slate-700">
@@ -116,6 +119,7 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
                         <span>Fin: {jugador.fechaFin ?? '—'}</span>
                       </div>
                     </td>
+                    {puedeEditar ? (
                     <td className="px-6 py-4 text-right">
                       <button
                         type="button"
@@ -126,6 +130,7 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
                         Editar
                       </button>
                     </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

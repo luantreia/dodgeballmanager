@@ -20,16 +20,6 @@ const EquipoCard = ({ equipo, actions }: EquipoCardProps) => (
       </div>
       {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
     </div>
-    {equipo.staff?.length ? (
-      <div className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        <p className="font-medium text-slate-700">Staff</p>
-        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-          {equipo.staff.map((miembro) => (
-            <li key={miembro}>• {miembro}</li>
-          ))}
-        </ul>
-      </div>
-    ) : null}
   </div>
 );
 
