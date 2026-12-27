@@ -1,5 +1,6 @@
 import { authFetch } from '../../../shared/utils/authFetch';
 import type {
+  ActividadRecurrenteDiaSemana,
   AsistenciaEntrenamientoEstado,
   AsistenciaEntrenamientoRespuesta,
   EntrenamientoEstado,
@@ -33,6 +34,9 @@ export type EntrenamientoResumen = {
   titulo: string;
   notas: string;
   asistencia: ConteoAsistencia;
+  /** Horario fijo del que salió, si se repite. */
+  origenRecurrente?: string | null;
+  modificado?: boolean;
   /** Lo que anticiparon los jugadores desde Overtime-Manager ("voy / no voy"). */
   respuestas?: { voy: number; no_voy: number };
 };
@@ -122,6 +126,47 @@ export const guardarAsistencias = (
   method: 'PUT',
   body: { asistencias },
 });
+
+export type DiaSemana = ActividadRecurrenteDiaSemana;
+
+/** «Martes de 20 a 22»: de acá salen solos los entrenamientos de las próximas semanas. */
+export type HorarioFijo = {
+  _id: string;
+  diaSemana: DiaSemana;
+  horaInicio: string;
+  horaFin: string;
+  lugar: string;
+  tipo: EntrenamientoTipo;
+  /** `YYYY-MM-DD` */
+  desde: string | null;
+  hasta: string | null;
+  excepciones: string[];
+};
+
+export const listarHorarios = async (equipoId: string): Promise<HorarioFijo[]> =>
+  (await authFetch<{ horarios: HorarioFijo[] }>(`${BASE}/horarios?equipo=${encodeURIComponent(equipoId)}`)).horarios ?? [];
+
+export const crearHorarios = (payload: {
+  equipo: string;
+  dias: DiaSemana[];
+  horaInicio: string;
+  horaFin: string;
+  lugar: string;
+  tipo: EntrenamientoTipo;
+  desde?: string;
+  hasta?: string;
+}) =>
+  authFetch<{ horarios: HorarioFijo[]; entrenamientos: number }>(`${BASE}/horarios`, {
+    method: 'POST',
+    body: { ...payload, zonaHoraria: Intl.DateTimeFormat().resolvedOptions().timeZone },
+  });
+
+export const editarHorario = (
+  id: string,
+  cambios: Partial<{ diaSemana: DiaSemana; horaInicio: string; horaFin: string; lugar: string; tipo: EntrenamientoTipo; hasta: string | null }>,
+) => authFetch<HorarioFijo>(`${BASE}/horarios/${id}`, { method: 'PUT', body: cambios });
+
+export const terminarHorario = (id: string) => authFetch<void>(`${BASE}/horarios/${id}`, { method: 'DELETE' });
 
 export const getResumenAsistencia = (equipoId: string) =>
   authFetch<{ totalEntrenamientos: number; jugadores: ResumenJugador[] }>(

@@ -1,36 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { usePermisos } from '../../../app/hooks/usePermisos';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
+import { formatDateTime } from '../../../shared/utils/formatDate';
 import {
-  formatDateTime,
-  fromDatetimeLocalValue,
-  toDatetimeLocalValue,
-} from '../../../shared/utils/formatDate';
-import {
-  crearEntrenamiento,
   eliminarEntrenamiento,
   getResumenAsistencia,
   listarEntrenamientos,
   type EntrenamientoResumen,
-  type EntrenamientoTipo,
   type ResumenJugador,
   recordarEntrenamiento,
 } from '../services/entrenamientoService';
 import ModalAsistencia from '../components/ModalAsistencia';
 import { useAvisoNuevoListener } from '../../notificaciones/context/AvisosContext';
 import SeccionTests from '../components/SeccionTests';
+import SeccionCalendario from '../components/SeccionCalendario';
+import { nombreDeTipo } from '../constantes';
 import { Tabs, DataTable } from 'overtime-kit';
-
-const TIPOS: Array<{ valor: EntrenamientoTipo; label: string }> = [
-  { valor: 'general', label: 'General' },
-  { valor: 'fisico', label: 'Físico' },
-  { valor: 'tactico', label: 'Táctico' },
-  { valor: 'tecnico', label: 'Técnico' },
-  { valor: 'amistoso_interno', label: 'Amistoso interno' },
-  { valor: 'otro', label: 'Otro' },
-];
 
 const porcentaje = (valor: number | null) => (valor === null ? '—' : `${Math.round(valor * 100)}%`);
 
@@ -57,7 +44,6 @@ const EntrenamientosPage = () => {
   const [entrenamientos, setEntrenamientos] = useState<EntrenamientoResumen[]>([]);
   const [resumen, setResumen] = useState<{ totalEntrenamientos: number; jugadores: ResumenJugador[] } | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [creando, setCreando] = useState(false);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [aEliminar, setAEliminar] = useState<EntrenamientoResumen | null>(null);
 
@@ -65,11 +51,7 @@ const EntrenamientosPage = () => {
    * Pestañas y no una ruta nueva: el menú ya tiene ocho ítems y los tests son el complemento
    * del entrenamiento, no una sección aparte de la app. Además comparten el mismo plantel.
    */
-  const [pestania, setPestania] = useState<'sesiones' | 'tests'>('sesiones');
-
-  const [fecha, setFecha] = useState(() => toDatetimeLocalValue(new Date().toISOString()));
-  const [lugar, setLugar] = useState('');
-  const [tipo, setTipo] = useState<EntrenamientoTipo>('general');
+  const [pestania, setPestania] = useState<'calendario' | 'sesiones' | 'tests'>('calendario');
 
   const equipoId = equipoSeleccionado?.id;
 
@@ -105,41 +87,11 @@ const EntrenamientosPage = () => {
     void cargar();
   }, [cargar]);
 
-  const crear = async (evento: React.FormEvent<HTMLFormElement>) => {
-    evento.preventDefault();
-    if (!equipoId) return;
-    const iso = fromDatetimeLocalValue(fecha);
-    if (!iso) {
-      addToast({ type: 'error', title: 'Fecha inválida', message: 'Revisá la fecha del entrenamiento.' });
-      return;
-    }
-
-    setCreando(true);
-    try {
-      const creado = await crearEntrenamiento({ equipo: equipoId, fecha: iso, lugar, tipo });
-      setLugar('');
-      await cargar();
-      addToast(
-        creado.aviso
-          ? { type: 'info', title: 'Entrenamiento creado', message: creado.aviso }
-          : {
-              type: 'success',
-              title: 'Entrenamiento creado',
-              // La cantidad, no "todo el plantel": se convoca a quienes tenían contrato vigente
-              // ESA fecha, que puede no ser el plantel completo de hoy.
-              message: `Se convocó a ${creado.convocados} jugador${creado.convocados === 1 ? '' : 'es'} con contrato vigente. Marcá las excepciones al tomar asistencia.`,
-            },
-      );
-    } catch (error) {
-      addToast({
-        type: 'error',
-        title: 'No pudimos crear el entrenamiento',
-        message: error instanceof Error ? error.message : 'Error inesperado',
-      });
-    } finally {
-      setCreando(false);
-    }
-  };
+  // Lo que viene está en el calendario; acá se toma asistencia de hoy para atrás.
+  const sesiones = useMemo(() => {
+    const finDeHoy = new Date().setHours(23, 59, 59, 999);
+    return entrenamientos.filter((e) => new Date(e.fecha).getTime() <= finDeHoy);
+  }, [entrenamientos]);
 
   const borrar = async (id: string) => {
     try {
@@ -177,66 +129,29 @@ const EntrenamientosPage = () => {
         aria-label="Secciones de entrenamientos"
         variante="subrayado"
         items={[
-          { id: 'sesiones', label: 'Sesiones y asistencia' },
+          { id: 'calendario', label: 'Calendario' },
+          { id: 'sesiones', label: 'Asistencia' },
           { id: 'tests', label: 'Tests' },
         ]}
         value={pestania}
         onChange={setPestania}
       />
 
-      {pestania === 'tests' ? (
+      {pestania === 'calendario' ? (
+        <SeccionCalendario
+          key={equipoSeleccionado.id}
+          equipoId={equipoSeleccionado.id}
+          puedeEditar={puedeEditar}
+          entrenamientos={entrenamientos}
+          cargando={cargando}
+          onCambio={cargar}
+          onAsistencia={setAbierto}
+          onEliminar={setAEliminar}
+        />
+      ) : pestania === 'tests' ? (
         <SeccionTests equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
       ) : (
       <>
-
-      {puedeEditar && (
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-        <h2 className="text-base font-semibold text-slate-900">Nuevo entrenamiento</h2>
-        <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={crear}>
-          <label className="text-xs font-medium text-slate-600">
-            Cuándo
-            <input
-              type="datetime-local"
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
-              required
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </label>
-          <label className="text-xs font-medium text-slate-600">
-            Dónde
-            <input
-              type="text"
-              value={lugar}
-              onChange={(e) => setLugar(e.target.value)}
-              placeholder="Gimnasio, club…"
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </label>
-          <label className="text-xs font-medium text-slate-600">
-            Tipo
-            <select
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as EntrenamientoTipo)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            >
-              {TIPOS.map((t) => (
-                <option key={t.valor} value={t.valor}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            disabled={creando}
-            className="self-end rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
-          >
-            {creando ? 'Creando…' : 'Crear y convocar'}
-          </button>
-        </form>
-      </section>
-      )}
 
       {resumen && resumen.jugadores.length > 0 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
@@ -277,13 +192,13 @@ const EntrenamientosPage = () => {
 
         {cargando ? (
           <p className="text-sm text-slate-500">Cargando…</p>
-        ) : entrenamientos.length === 0 ? (
+        ) : sesiones.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
-            Todavía no cargaste ningún entrenamiento.
+            Todavía no pasó ningún entrenamiento. Los que vienen están en el calendario.
           </p>
         ) : (
           <ul className="space-y-2">
-            {entrenamientos.map((e) => {
+            {sesiones.map((e) => {
               const presentes = e.asistencia.presente + e.asistencia.tarde;
               const total =
                 presentes + e.asistencia.ausente + e.asistencia.justificado + e.asistencia.convocado;
@@ -298,7 +213,7 @@ const EntrenamientosPage = () => {
                       {e.lugar ? <span className="font-normal text-slate-500"> · {e.lugar}</span> : null}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {TIPOS.find((t) => t.valor === e.tipo)?.label ?? e.tipo}
+                      {nombreDeTipo(e.tipo)}
                       {e.estado === 'programado' ? ' · sin asistencia tomada' : ''}
                       {e.estado === 'cancelado' ? ' · cancelado' : ''}
                     </p>
