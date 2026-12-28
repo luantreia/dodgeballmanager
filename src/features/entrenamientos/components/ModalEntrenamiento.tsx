@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import { authFetch } from '../../../shared/utils/authFetch';
 import { toLocalDatePart } from '../../../shared/utils/formatDate';
 import { DIAS, TIPOS, infoDia } from '../constantes';
 import {
@@ -67,6 +68,13 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
   const [error, setError] = useState('');
   const poner = (cambio: Partial<typeof v>) => setV((prev) => ({ ...prev, ...cambio }));
   const esNuevo = edicion.que === 'nuevo';
+
+  // Con el nombre de una sede, Public puede avisar que ahí hay actividad. Sin la lista se escribe igual.
+  const [sedes, setSedes] = useState<string[]>([]);
+  useEffect(() => {
+    authFetch<{ nombre: string }[]>('/sedes').then((s) => setSedes(s.map((x) => x.nombre))).catch(() => {});
+  }, []);
+  const opcionesDeLugar = [...new Set([...lugares, ...sedes])];
 
   const elegirDia = (dia: DiaSemana) => {
     if (!esNuevo) return poner({ dias: [dia] });
@@ -166,8 +174,13 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
         <label className={ETIQUETA}>
           Dónde (opcional)
           <input type="text" list={`${id}-lugares`} value={v.lugar} onChange={(e) => poner({ lugar: e.target.value })} placeholder="Gimnasio, club…" className={CAMPO} />
-          <datalist id={`${id}-lugares`}>{lugares.map((l) => <option key={l} value={l} />)}</datalist>
+          <datalist id={`${id}-lugares`}>{opcionesDeLugar.map((l) => <option key={l} value={l} />)}</datalist>
         </label>
+        {repite && (
+          <p className="text-xs text-slate-600">
+            Si es una sede registrada, en Public figura como «actividad de equipo, cerrada». No se muestra qué equipo ni el horario.
+          </p>
+        )}
 
         <label className={ETIQUETA}>
           Tipo
