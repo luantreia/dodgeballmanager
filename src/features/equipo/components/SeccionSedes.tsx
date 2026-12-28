@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { authFetch } from '../../../shared/utils/authFetch';
 import { crearSolicitudEdicion } from '../../../shared/features/solicitudes/services/solicitudesEdicionService';
+import FormularioSede, { tieneUbicacion, type DatosSede } from '../../../shared/features/sedes/FormularioSede';
 import type { ISolicitudCrearPayload } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
@@ -23,6 +24,7 @@ type Sede = {
   _id: string;
   nombre: string;
   direccion?: string;
+  coordenadas?: { lat?: number; lng?: number } | null;
   canchas?: string[];
   organizacion?: Ref | string | null;
   equipo?: Ref | string | null;
@@ -38,8 +40,8 @@ const SeccionSedes = ({ equipoId, equipoNombre }: { equipoId: string; equipoNomb
   const [todas, setTodas] = useState<Sede[]>([]);
   const [cargando, setCargando] = useState(false);
   const [q, setQ] = useState('');
-  const [nueva, setNueva] = useState({ nombre: '', direccion: '', canchas: '' });
-  const [editando, setEditando] = useState<string | null>(null);
+  const [creadas, setCreadas] = useState(0);
+  const [abierta, setAbierta] = useState<{ id: string; modo: 'editar' | 'compartir' } | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -85,24 +87,18 @@ const SeccionSedes = ({ equipoId, equipoNombre }: { equipoId: string; equipoNomb
     }
   };
 
-  const crear = async () => {
-    if (!nueva.nombre.trim()) return;
-    try {
-      await authFetch('/sedes', {
-        method: 'POST',
-        body: {
-          nombre: nueva.nombre.trim(),
-          direccion: nueva.direccion.trim() || undefined,
-          canchas: nueva.canchas.split(',').map((c) => c.trim()).filter(Boolean),
-          equipo: equipoId,
-        },
-      });
-      setNueva({ nombre: '', direccion: '', canchas: '' });
-      addToast({ type: 'success', title: 'Sede creada', message: 'La sede quedó a nombre del equipo.' });
-      await cargar();
-    } catch (e: any) {
-      addToast({ type: 'error', title: 'No se pudo crear', message: e?.message ?? 'Probá de nuevo.' });
-    }
+  const crear = async (datos: DatosSede) => {
+    await authFetch('/sedes', { method: 'POST', body: { ...datos, equipo: equipoId } });
+    addToast({ type: 'success', title: 'Sede creada', message: 'La sede quedó a nombre del equipo.' });
+    setCreadas((n) => n + 1);
+    await cargar();
+  };
+
+  const editar = async (s: Sede, datos: DatosSede) => {
+    await authFetch(`/sedes/${s._id}`, { method: 'PUT', body: datos });
+    addToast({ type: 'success', title: 'Guardado', message: `Se actualizó "${datos.nombre}".` });
+    setAbierta(null);
+    await cargar();
   };
 
   return (
@@ -119,25 +115,44 @@ const SeccionSedes = ({ equipoId, equipoNombre }: { equipoId: string; equipoNomb
           <ul className="mt-2 space-y-2">
             {propias.map((s) => (
               <li key={s._id} className="rounded-xl border border-slate-200 p-3">
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900">{s.nombre}</p>
                     {s.direccion && <p className="text-sm text-slate-500">{s.direccion}</p>}
+                    {!tieneUbicacion(s) && <p className="mt-1 text-xs font-medium text-amber-800">Falta marcarla en el mapa</p>}
                     <p className="mt-1 text-xs text-slate-500">
                       {(s.compartidaCon?.length ?? 0) === 0
                         ? 'Sin compartir'
                         : `Compartida con: ${s.compartidaCon!.map((c) => nombreDe(c.tipo === 'equipo' ? c.equipo : c.organizacion)).filter(Boolean).join(', ')}`}
                     </p>
                   </div>
-                  <button type="button" onClick={() => setEditando(editando === s._id ? null : s._id)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                    {editando === s._id ? 'Cerrar' : 'Compartir'}
-                  </button>
+                  <div className="flex shrink-0 gap-2">
+                {(['editar', 'compartir'] as const).map((modo) => {
+                  const activo = abierta?.id === s._id && abierta.modo === modo;
+                  return (
+                    <button
+                      key={modo}
+                      type="button"
+                      onClick={() => setAbierta(activo ? null : { id: s._id, modo })}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      aria-expanded={activo}
+                    >
+                      {activo ? 'Cerrar' : modo === 'editar' ? 'Editar' : 'Compartir'}
+                    </button>
+                  );
+                })}
+              </div>
                 </div>
-                {editando === s._id && (
+                {abierta?.id === s._id && abierta.modo === 'editar' && (
+                  <div className="mt-3 border-t border-slate-100 pt-3">
+                    <FormularioSede inicial={s} textoGuardar="Guardar cambios" onGuardar={(d) => editar(s, d)} onCancelar={() => setAbierta(null)} />
+                  </div>
+                )}
+                {abierta?.id === s._id && abierta.modo === 'compartir' && (
                   <EditorCompartir
                     sede={s}
                     onGuardada={() => {
-                      setEditando(null);
+                      setAbierta(null);
                       void cargar();
                     }}
                   />
@@ -164,7 +179,7 @@ const SeccionSedes = ({ equipoId, equipoNombre }: { equipoId: string; equipoNomb
         )}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-slate-900">Reclamar una sede</h2>
           <p className="mb-2 text-sm text-slate-500">Si tu cancha ya figura, pedí que quede a nombre del equipo.</p>
@@ -188,13 +203,8 @@ const SeccionSedes = ({ equipoId, equipoNombre }: { equipoId: string; equipoNomb
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-slate-900">Crear la sede del equipo</h2>
-          <div className="mt-2 space-y-2">
-            <input value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} placeholder="Nombre" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <input value={nueva.direccion} onChange={(e) => setNueva({ ...nueva, direccion: e.target.value })} placeholder="Dirección" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <input value={nueva.canchas} onChange={(e) => setNueva({ ...nueva, canchas: e.target.value })} placeholder="Canchas (separadas por coma)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <button type="button" onClick={crear} disabled={!nueva.nombre.trim()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-              Crear sede
-            </button>
+          <div className="mt-2">
+            <FormularioSede key={`${equipoId}-${creadas}`} textoGuardar="Crear sede" onGuardar={crear} />
           </div>
         </section>
       </div>
