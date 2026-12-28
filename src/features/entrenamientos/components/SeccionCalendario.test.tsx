@@ -48,6 +48,23 @@ describe('calendario de entrenamientos', () => {
     expect(init.body.zonaHoraria).toBeTruthy();
   });
 
+  it('se puede abrir a gente nueva, pero hay que decir dónde', async () => {
+    await montar();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }));
+    const modal = within(await screen.findByRole('dialog'));
+    expect(modal.queryByLabelText('Abierto a gente nueva')).toBeNull();
+    fireEvent.click(modal.getByRole('button', { name: 'Todas las semanas' }));
+    const casilla = modal.getByRole('checkbox', { name: /Abierto a gente nueva/ });
+    expect((casilla as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(casilla);
+    fireEvent.click(modal.getByRole('button', { name: 'Crear y avisar' }));
+    expect((await modal.findByRole('alert')).textContent).toMatch(/elegí dónde/);
+    fireEvent.change(modal.getByLabelText(/^Dónde/), { target: { value: 'Club' } });
+    fireEvent.click(modal.getByRole('button', { name: 'Crear y avisar' }));
+    await waitFor(() => expect(envios()).toHaveLength(1));
+    expect(envios()[0][1].body).toMatchObject({ abierto: true, lugar: 'Club' });
+  });
+
   it('suspender un día avisa antes y sólo cancela ese día', async () => {
     await montar(true, [sesion]);
     fireEvent.click(screen.getByText('6 van'));

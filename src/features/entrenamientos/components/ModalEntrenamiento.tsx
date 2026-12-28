@@ -64,6 +64,7 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
   const id = useId();
   const [v, setV] = useState(() => ({ ...inicial(edicion) }));
   const [repite, setRepite] = useState(edicion.que === 'horario');
+  const [abierto, setAbierto] = useState(edicion.que === 'horario' && !!edicion.horario.abierto);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const poner = (cambio: Partial<typeof v>) => setV((prev) => ({ ...prev, ...cambio }));
@@ -86,6 +87,7 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
     if (!v.inicio || !v.fin || !dura) return setError('Revisá la hora de inicio y de fin.');
     if (repite && !v.dias.length) return setError('Elegí al menos un día.');
     const cuando = new Date(`${v.fecha}T${v.inicio}`);
+    if (repite && abierto && !v.lugar.trim()) return setError('Para abrirlo a gente nueva, elegí dónde.');
     if (!repite && Number.isNaN(cuando.getTime())) return setError('Elegí la fecha.');
 
     setGuardando(true);
@@ -94,13 +96,13 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
     try {
       let aviso = 'Le avisamos al plantel.';
       if (edicion.que === 'horario') {
-        await editarHorario(edicion.horario._id, { ...comun, diaSemana: v.dias[0], horaInicio: v.inicio, horaFin: v.fin, hasta: v.hasta || null });
+        await editarHorario(edicion.horario._id, { ...comun, diaSemana: v.dias[0], horaInicio: v.inicio, horaFin: v.fin, hasta: v.hasta || null, abierto });
         aviso = 'Los próximos entrenamientos ya siguen este horario.';
       } else if (edicion.que === 'sesion') {
         await editarEntrenamiento(edicion.sesion._id, { ...comun, fecha: cuando.toISOString(), duracionMinutos: dura });
         aviso = 'Cambió sólo este día.';
       } else if (repite) {
-        await crearHorarios({ ...comun, equipo: equipoId, dias: v.dias, horaInicio: v.inicio, horaFin: v.fin, hasta: v.hasta || undefined });
+        await crearHorarios({ ...comun, equipo: equipoId, dias: v.dias, horaInicio: v.inicio, horaFin: v.fin, hasta: v.hasta || undefined, abierto });
       } else {
         const creado = await crearEntrenamiento({ ...comun, equipo: equipoId, fecha: cuando.toISOString(), duracionMinutos: dura });
         aviso = creado.aviso ?? `Citamos a ${creado.convocados} jugador${creado.convocados === 1 ? '' : 'es'} con contrato vigente.`;
@@ -177,9 +179,17 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
           <datalist id={`${id}-lugares`}>{opcionesDeLugar.map((l) => <option key={l} value={l} />)}</datalist>
         </label>
         {repite && (
-          <p className="text-xs text-slate-600">
-            Si es una sede registrada, en Public figura como «actividad de equipo, cerrada». No se muestra qué equipo ni el horario.
-          </p>
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3">
+            <input type="checkbox" checked={abierto} onChange={(e) => setAbierto(e.target.checked)} aria-describedby={`${id}-abierto`} className="mt-0.5 h-5 w-5 rounded border-slate-300 text-brand-600" />
+            <span>
+              <span className="block text-sm font-medium text-slate-900">Abierto a gente nueva</span>
+              <span id={`${id}-abierto`} className="block text-xs text-slate-600">
+                {abierto
+                  ? 'Cualquiera ve en Public el equipo, la sede, el día y el horario. Elegí una sede de la lista.'
+                  : 'En Public no se ve ni el equipo ni el horario: la sede sólo figura con «actividad de equipo, cerrada».'}
+              </span>
+            </span>
+          </label>
         )}
 
         <label className={ETIQUETA}>
@@ -200,7 +210,7 @@ const ModalEntrenamiento = ({ equipoId, edicion, lugares, onClose, onGuardado }:
         )}
 
         {error && <p role="alert" className="text-sm font-medium text-rose-700">{error}</p>}
-        <p className="text-xs text-slate-500">Lo ven sólo los jugadores y el staff del equipo.</p>
+        <p className="text-xs text-slate-500">{repite && abierto ? 'Las respuestas y la asistencia las ven sólo los jugadores y el staff.' : 'Lo ven sólo los jugadores y el staff del equipo.'}</p>
       </form>
     </ModalBase>
   );

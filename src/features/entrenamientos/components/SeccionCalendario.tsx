@@ -146,7 +146,7 @@ const SeccionCalendario = ({ equipoId, puedeEditar, entrenamientos, cargando, on
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="text-sm font-medium text-slate-900">{infoDia(h.diaSemana).plural}, {h.horaInicio} a {h.horaFin}</p>
                   <p className="text-xs text-slate-500">
-                    {[nombreDeTipo(h.tipo), h.lugar, h.hasta && `hasta el ${h.hasta.split('-').reverse().join('/')}`].filter(Boolean).join(' · ')}
+                    {[h.abierto && 'Abierto a gente nueva', nombreDeTipo(h.tipo), h.lugar, h.hasta && `hasta el ${h.hasta.split('-').reverse().join('/')}`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 {puedeEditar && (

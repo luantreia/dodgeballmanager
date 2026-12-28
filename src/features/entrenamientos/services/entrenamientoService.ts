@@ -136,6 +136,8 @@ export type HorarioFijo = {
   horaInicio: string;
   horaFin: string;
   lugar: string;
+  /** Puede ir gente que no es del equipo: se ve en Public con día y horario. */
+  abierto?: boolean;
   tipo: EntrenamientoTipo;
   /** `YYYY-MM-DD` */
   desde: string | null;
@@ -153,6 +155,7 @@ export const crearHorarios = (payload: {
   horaFin: string;
   lugar: string;
   tipo: EntrenamientoTipo;
+  abierto?: boolean;
   desde?: string;
   hasta?: string;
 }) =>
@@ -163,7 +166,7 @@ export const crearHorarios = (payload: {
 
 export const editarHorario = (
   id: string,
-  cambios: Partial<{ diaSemana: DiaSemana; horaInicio: string; horaFin: string; lugar: string; tipo: EntrenamientoTipo; hasta: string | null }>,
+  cambios: Partial<{ diaSemana: DiaSemana; horaInicio: string; horaFin: string; lugar: string; tipo: EntrenamientoTipo; abierto: boolean; hasta: string | null }>,
 ) => authFetch<HorarioFijo>(`${BASE}/horarios/${id}`, { method: 'PUT', body: cambios });
 
 export const terminarHorario = (id: string) => authFetch<void>(`${BASE}/horarios/${id}`, { method: 'DELETE' });
