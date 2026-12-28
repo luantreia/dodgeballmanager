@@ -81,6 +81,48 @@ describe('FormularioSede', () => {
     expect(screen.getByLabelText('Nombre')).toHaveValue('Club Nuevo');
   });
 
+  it('muestra más opciones sin repetir y avisa cuando no hay más', async () => {
+    const otro = { ...LUGAR, place_id: 2, name: 'Otro Morán' };
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => [LUGAR] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [LUGAR, otro] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [] }) as any;
+    render(<FormularioSede inicial={{ nombre: 'Morán' }} textoGuardar="Guardar" onGuardar={jest.fn()} />);
+    userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    userEvent.click(await screen.findByRole('button', { name: 'Ver más opciones' }));
+    await screen.findByRole('button', { name: /Otro Morán/ });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect((global.fetch as jest.Mock).mock.calls[1][0]).toContain('exclude_place_ids=1');
+    userEvent.click(screen.getByRole('button', { name: 'Ver más opciones' }));
+    expect(await screen.findByText('No hay más opciones para esa búsqueda.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver más opciones' })).not.toBeInTheDocument();
+  });
+
+  it('busca cerca del pin, ordena por distancia y permite cambiar de opción', async () => {
+    const nodo = (id: number, name: string, lat: number, calle: string) => ({
+      type: 'node', id, lat, lon: -58.5, tags: { name, ...(calle ? { 'addr:street': calle, 'addr:housenumber': '10', 'addr:city': 'Morón' } : {}) },
+    });
+    global.fetch = jest.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url.includes('overpass')
+          ? { elements: [nodo(1, 'Club Lejano', -34.605, 'Lejos'), nodo(2, 'Club Cercano', -34.601, '')] }
+          : { address: { road: 'Cerca', house_number: '5' } },
+    })) as any;
+    render(<FormularioSede inicial={{ coordenadas: { lat: -34.6, lng: -58.5 } }} textoGuardar="Guardar" onGuardar={jest.fn()} />);
+    userEvent.click(screen.getByRole('button', { name: 'Buscar cerca del pin' }));
+    expect(await screen.findByText(/El pin está en Cerca 5/)).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Club CercanoA 110 m', 'Club LejanoA 560 m · Lejos 10, Morón']);
+
+    userEvent.click(screen.getByRole('button', { name: /Club Cercano/ }));
+    await waitFor(() => expect(screen.getByLabelText('Dirección')).toHaveValue('Cerca 5'));
+    userEvent.click(screen.getByRole('button', { name: /Club Lejano/ }));
+    expect(screen.getByLabelText('Dirección')).toHaveValue('Lejos 10, Morón');
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Club Lejano');
+    expect(await screen.findByText('pin -34.605,-58.5')).toBeInTheDocument();
+  });
+
   it('un enlace corto no se busca y se explica qué hacer', async () => {
     global.fetch = jest.fn() as any;
     render(<FormularioSede textoGuardar="Crear sede" onGuardar={jest.fn()} />);

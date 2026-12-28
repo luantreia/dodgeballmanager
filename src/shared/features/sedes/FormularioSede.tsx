@@ -1,7 +1,7 @@
-import { Suspense, lazy, useCallback, useId, useState } from 'react';
-import { buscarLugares, esEnlace, leerPunto, mejoraDireccion, type Lugar, type Punto } from './ubicacion';
+import { Suspense, lazy, useCallback, useId, useRef, useState } from 'react';
+import { buscarCerca, buscarLugares, direccionDe, esEnlace, leerPunto, mejoraDireccion, type Lugar, type Punto } from './ubicacion';
 
-/** Alta y edición de una sede, con su punto en el mapa. Idéntico en Organizaciones y DT. */
+/** Alta y edición de una sede, con su punto en el mapa. Idéntico en Organizaciones, DT y Admin. */
 
 const MapaUbicacion = lazy(() => import('./MapaUbicacion'));
 
@@ -31,25 +31,46 @@ const FormularioSede = ({ inicial, textoGuardar, onGuardar, onCancelar }: Props)
   );
   const [q, setQ] = useState('');
   const [lugares, setLugares] = useState<Lugar[]>([]);
-  const [buscando, setBuscando] = useState(false);
+  const [elegido, setElegido] = useState('');
+  /** Texto de la última búsqueda si puede traer más resultados; vacío si no hay más. */
+  const [masDe, setMasDe] = useState('');
+  const [dirPin, setDirPin] = useState('');
+  const [buscando, setBuscando] = useState<'' | 'texto' | 'cerca' | 'mas'>('');
+  // Lo que completamos nosotros se puede volver a pisar al elegir otra opción; lo que escribió la persona, no.
+  const auto = useRef({ nombre: '', direccion: '' });
+  const valores = useRef({ nombre, direccion });
+  valores.current = { nombre, direccion };
+  // Cada búsqueda o elección nueva invalida las respuestas que todavía estén en camino.
+  const pedido = useRef(0);
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const idAyuda = useId();
 
-  const marcar = useCallback((p: Punto) => {
-    setPunto({ lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) });
+  const limpiar = useCallback(() => {
+    pedido.current += 1;
     setLugares([]);
+    setElegido('');
+    setMasDe('');
+    setDirPin('');
+    setBuscando('');
     setAviso('');
   }, []);
+
+  const marcar = useCallback(
+    (p: Punto) => {
+      limpiar();
+      setPunto({ lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) });
+    },
+    [limpiar]
+  );
 
   // Sin texto propio, busca por la dirección o el nombre ya escritos.
   const aBuscar = q.trim() || (/\d/.test(direccion) ? direccion.trim() : [nombre.trim(), direccion.trim()].filter(Boolean).join(', '));
 
   const buscar = async () => {
     if (!aBuscar || buscando) return;
-    setLugares([]);
-    setAviso('');
+    limpiar();
     const pegado = leerPunto(aBuscar);
     if (pegado) {
       marcar(pegado);
@@ -60,23 +81,84 @@ const FormularioSede = ({ inicial, textoGuardar, onGuardar, onCancelar }: Props)
       setAviso('Ese enlace no trae la ubicación. Abrilo en el navegador y copiá la dirección larga que aparece arriba, o marcá el punto en el mapa.');
       return;
     }
-    setBuscando(true);
+    const n = pedido.current;
+    setBuscando('texto');
     try {
       const r = await buscarLugares(aBuscar, punto ?? CENTRO);
+      if (n !== pedido.current) return;
       setLugares(r);
-      if (r.length === 0) setAviso('No lo encontramos. Probá con calle, número y ciudad, pegá un enlace de Google Maps o tocá el mapa.');
+      setMasDe(r.length ? aBuscar : '');
+      if (r.length === 0) setAviso('No lo encontramos. Probá con calle, número y ciudad, pegá un enlace de Google Maps, o tocá el mapa y buscá cerca del pin.');
     } catch {
-      setAviso('No se pudo buscar. Probá de nuevo o tocá el mapa para marcar el punto.');
+      if (n === pedido.current) setAviso('No se pudo buscar. Probá de nuevo o tocá el mapa para marcar el punto.');
     } finally {
-      setBuscando(false);
+      if (n === pedido.current) setBuscando('');
     }
   };
 
-  const elegir = (l: Lugar) => {
-    marcar(l);
-    if (mejoraDireccion(direccion, l)) setDireccion(l.direccion);
-    if (!nombre.trim()) setNombre(l.nombre);
+  const verMas = async () => {
+    if (buscando) return;
+    const n = ++pedido.current;
+    setBuscando('mas');
+    try {
+      const vistos = new Set(lugares.map((l) => l.id));
+      const r = (await buscarLugares(masDe, punto ?? CENTRO, [...vistos])).filter((l) => !vistos.has(l.id));
+      if (n !== pedido.current) return;
+      setLugares((ls) => [...ls, ...r]);
+      setAviso('');
+      if (r.length === 0) {
+        setMasDe('');
+        setAviso('No hay más opciones para esa búsqueda.');
+      }
+    } catch {
+      if (n === pedido.current) setAviso('No se pudo buscar. Probá de nuevo.');
+    } finally {
+      if (n === pedido.current) setBuscando('');
+    }
+  };
+
+  const buscarAlrededor = async () => {
+    if (!punto || buscando) return;
+    limpiar();
+    const n = pedido.current;
+    setBuscando('cerca');
+    const [cerca, dir] = await Promise.all([buscarCerca(punto).catch(() => null), direccionDe(punto)]);
+    if (n !== pedido.current) return;
+    setBuscando('');
+    setLugares(cerca ?? []);
+    setDirPin(dir);
+    if (!cerca) setAviso('No se pudieron buscar lugares cerca del pin. Probá de nuevo en un rato.');
+    else if (cerca.length === 0) setAviso('No hay clubes ni polideportivos registrados cerca del pin.');
+  };
+
+  const completarDireccion = (d: string) => {
+    auto.current.direccion = d;
+    setDireccion(d);
+  };
+
+  const elegir = async (l: Lugar) => {
+    const n = ++pedido.current;
+    setBuscando('');
+    setPunto({ lat: l.lat, lng: l.lng });
+    setElegido(l.id);
+    setDirPin('');
     setAviso('Punto marcado. Revisalo en el mapa.');
+    const { nombre: nom } = valores.current;
+    if (!nom.trim() || nom === auto.current.nombre) {
+      auto.current.nombre = l.nombre;
+      setNombre(l.nombre);
+    }
+    const conviene = (con: Lugar) => {
+      const { direccion: dir } = valores.current;
+      return !!con.direccion && ((!!dir && dir === auto.current.direccion) || mejoraDireccion(dir, con));
+    };
+    if (l.direccion) {
+      if (conviene(l)) completarDireccion(l.direccion);
+      return;
+    }
+    // Los lugares cercanos suelen venir sin dirección: se averigua por el punto.
+    const d = await direccionDe(l);
+    if (n === pedido.current && conviene({ ...l, direccion: d, detalle: d })) completarDireccion(d);
   };
 
   const guardar = async (e: React.FormEvent) => {
@@ -132,19 +214,39 @@ const FormularioSede = ({ inicial, textoGuardar, onGuardar, onCancelar }: Props)
             <button
               type="button"
               onClick={() => void buscar()}
-              disabled={!aBuscar || buscando}
+              disabled={!aBuscar || !!buscando}
               className="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             >
-              {buscando ? 'Buscando…' : 'Buscar'}
+              {buscando === 'texto' ? 'Buscando…' : 'Buscar'}
             </button>
           </span>
         </label>
         <p role="status" className="text-sm text-slate-600 empty:hidden">{aviso}</p>
+        {dirPin && dirPin !== direccion && (
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
+            <span>El pin está en {dirPin}.</span>
+            <button
+              type="button"
+              onClick={() => {
+                completarDireccion(dirPin);
+                setDirPin('');
+              }}
+              className="py-1 font-semibold text-brand-700 hover:underline"
+            >
+              Usar esa dirección
+            </button>
+          </p>
+        )}
         {lugares.length > 0 && (
-          <ul aria-label="Lugares encontrados" className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+          <ul aria-label="Lugares encontrados" className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
             {lugares.map((l) => (
               <li key={l.id}>
-                <button type="button" onClick={() => elegir(l)} className="block w-full px-3 py-2 text-left hover:bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() => void elegir(l)}
+                  aria-pressed={elegido === l.id}
+                  className={`block w-full px-3 py-2 text-left ${elegido === l.id ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
+                >
                   <span className="block text-sm font-medium text-slate-800">{l.nombre}</span>
                   <span className="block text-xs text-slate-500">{l.detalle}</span>
                 </button>
@@ -152,14 +254,29 @@ const FormularioSede = ({ inicial, textoGuardar, onGuardar, onCancelar }: Props)
             ))}
           </ul>
         )}
+        {masDe && lugares.length > 0 && (
+          <button type="button" onClick={() => void verMas()} disabled={!!buscando} className="py-1 text-sm font-semibold text-brand-700 hover:underline disabled:opacity-60">
+            {buscando === 'mas' ? 'Buscando…' : 'Ver más opciones'}
+          </button>
+        )}
         {/* isolate: las capas de Leaflet no tapan la barra de navegación ni los menús. */}
         <div className="relative isolate z-0 h-64 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
           <Suspense fallback={<p className="p-3 text-sm text-slate-500">Cargando mapa…</p>}>
             <MapaUbicacion punto={punto} centro={CENTRO} onChange={marcar} />
           </Suspense>
         </div>
+        {punto && (
+          <button
+            type="button"
+            onClick={() => void buscarAlrededor()}
+            disabled={!!buscando}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            {buscando === 'cerca' ? 'Buscando…' : 'Buscar cerca del pin'}
+          </button>
+        )}
         <p id={idAyuda} className="text-xs text-slate-500">
-          {punto ? 'Arrastrá el pin o tocá el mapa para corregir el punto.' : 'Buscá el lugar o tocá el mapa para marcarlo. Podés guardar sin ubicación y sumarla después.'}
+          {punto ? 'Arrastrá el pin o tocá el mapa para corregir el punto.' : 'Buscá el lugar o tocá el mapa para marcarlo y ver qué hay cerca. Podés guardar sin ubicación y sumarla después.'}
         </p>
       </div>
 
