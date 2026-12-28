@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { diaPartido, fechaDePartido } from '../../utils/fechaPartido';
 import type { ReactNode } from 'react';
 import ModalBase from '../ModalBase/ModalBase';
 import PartidoCard from '../PartidoCard/PartidoCard';
@@ -36,18 +37,14 @@ const claveDeFecha = (fecha: Date) =>
  * día local y se usa tal cual.
  */
 const claveDePartido = (partido: Partido): string => {
-  if (partido.fechaISO) {
-    const d = new Date(partido.fechaISO);
-    if (!Number.isNaN(d.getTime())) return claveDeFecha(d);
-  }
+  const dia = diaPartido(partido.fechaISO);
+  if (dia) return dia;
   return partido.fecha ? String(partido.fecha).slice(0, 10) : '';
 };
 
 const instante = (partido: Partido): number => {
   const valor = partido.fechaISO ?? (partido.fecha ? `${partido.fecha}T${partido.hora ?? '00:00'}` : null);
-  if (!valor) return 0;
-  const t = new Date(valor).getTime();
-  return Number.isNaN(t) ? 0 : t;
+  return fechaDePartido(valor)?.getTime() ?? 0;
 };
 
 const hoy = () => {

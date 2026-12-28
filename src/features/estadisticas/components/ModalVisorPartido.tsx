@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
-import { formatDateTime } from '../../../shared/utils/formatDate';
+import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { getSetsConEstadisticas, type SetConEstadisticas } from '../services/estadisticasService';
 import {
   obtenerPlanilla,
@@ -258,7 +258,7 @@ const ModalVisorPartido = ({ partido, equipoId, onClose, onEditar, onCambio }: P
       onClose={onClose}
       size="xl"
       title={`${partido.esLocal ? 'vs' : '@'} ${partido.rival?.nombre ?? 'Rival'}`}
-      subtitle={`${formatDateTime(partido.fecha)} · ${partido.competencia?.nombre ?? 'Amistoso'} · ${partido.modalidad}`}
+      subtitle={`${formatFechaPartido(partido.fecha)} · ${partido.competencia?.nombre ?? 'Amistoso'} · ${partido.modalidad}`}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-500">

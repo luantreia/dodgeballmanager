@@ -2,7 +2,7 @@ import type { SetPartidoEstadoSet } from '../../../shared/types/modelos.generado
 import { lugarParaGuardar, textoLugar, type Lugar } from '../../../shared/features/sedes/SelectorSede';
 import { authFetch } from '../../../shared/utils/authFetch';
 import type { Partido, EstadoPartido, JugadorPartido, Competencia } from '../../../shared/utils/types/types';
-import { toLocalDatePart, toLocalTimePart } from '../../../shared/utils/formatDate';
+import { diaPartido, fechaParaGuardar, horaPartido } from '../../../shared/utils/fechaPartido';
 
 type PartidoQuery = {
   /** Opcional: sin este parámetro se listan los partidos de la competencia sin filtrar por equipo — usado para scoutear partidos ajenos. */
@@ -218,8 +218,8 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
   // todos los partidos 3 horas más tarde, y los nocturnos directamente al día siguiente: un
   // partido del viernes 21:00 figuraba como sábado 00:00. Hay que convertir a hora local.
   const fechaOriginal = partido.fecha;
-  const fecha = toLocalDatePart(fechaOriginal);
-  const hora = toLocalTimePart(fechaOriginal);
+  const fecha = diaPartido(fechaOriginal);
+  const hora = horaPartido(fechaOriginal);
 
   let rivalNombre = visitante?.nombre ?? local?.nombre ?? partido.nombrePartido ?? 'Rival';
   if (esLocal && visitante?.nombre) {
@@ -344,8 +344,7 @@ export const crearPartidoAmistoso = async (payload: PartidoCreatePayload): Promi
       equipoLocal: payload.equipoId,
       rival: payload.rival,
       equipoVisitante: payload.rivalId,
-      fecha: payload.fecha,
-      hora: payload.hora,
+      fecha: fechaParaGuardar(payload.fecha, payload.hora),
       ...(payload.lugar ? lugarParaGuardar(payload.lugar) : {}),
       tipo: 'amistoso',
       modalidad: payload.modalidad,
@@ -370,6 +369,10 @@ export const actualizarPartido = async (
   if (payload.escenario !== undefined && payload.ubicacion === undefined) {
     body.ubicacion = payload.escenario;
   }
+
+  // El modelo no tiene `hora`: día y hora viajan juntos en `fecha`.
+  if (payload.fecha && payload.hora) body.fecha = fechaParaGuardar(payload.fecha, payload.hora);
+  delete body.hora;
 
   delete body.escenario;
 

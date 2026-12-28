@@ -3,6 +3,8 @@
 export type EventoCalendario = {
   id: string;
   inicio: Date;
+  /** Se cargó sólo el día. */
+  sinHora?: boolean;
   titulo: string;
   detalle?: string;
   tono: 'entrenamiento' | 'partido';
@@ -53,7 +55,7 @@ const Evento = ({ e }: { e: EventoCalendario }) => {
   const contenido = (
     <>
       <span className="flex items-center gap-1 text-xs font-bold tabular-nums">
-        {hora(e.inicio)}
+        {e.sinHora ? 'Sin hora' : hora(e.inicio)}
         {e.semanal && <span title="Se repite todas las semanas" aria-label="Se repite todas las semanas" role="img">↻</span>}
       </span>
       <span className={`block text-sm font-medium leading-snug ${e.cancelado ? 'line-through' : ''}`}>{e.titulo}</span>

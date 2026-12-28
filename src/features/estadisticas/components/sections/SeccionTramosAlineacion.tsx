@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { formatDate } from '../../../../shared/utils/formatDate';
+import { diaPartido, formatFechaPartido } from '../../../../shared/utils/fechaPartido';
 import { formatNumber } from '../../../../shared/utils/formatNumber';
 import { formatearPorcentaje } from '../../utils/metricas';
 import {
@@ -281,7 +281,7 @@ const SeccionTramosAlineacion = ({ sets, partidos }: Props) => {
                     vs {partido.rival?.nombre ?? 'Rival'}
                   </h3>
                   <span className="text-xs text-slate-500">
-                    {formatDate(partido.fecha)} · {partido.marcadorEquipo}–{partido.marcadorRival} ·{' '}
+                    {formatFechaPartido(diaPartido(partido.fecha))} · {partido.marcadorEquipo}–{partido.marcadorRival} ·{' '}
                     {partido.esLocal ? 'local' : 'visitante'}
                   </span>
                 </header>

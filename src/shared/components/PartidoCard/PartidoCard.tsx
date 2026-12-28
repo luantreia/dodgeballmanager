@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { EstadoPartido, Partido } from '../../utils/types/types';
-import { formatDate, formatDateTime } from '../../utils/formatDate';
+import { formatFechaPartido } from '../../utils/fechaPartido';
 
 export interface PartidoCardProps {
   partido: Partido;
@@ -53,13 +53,9 @@ const PartidoCard = ({ partido, actions, onClick }: PartidoCardProps) => {
   // `fechaISO` es el instante completo del backend; `fecha`+`hora` ya vienen en hora local, así
   // que concatenarlas produce un string sin zona que el navegador interpreta como local. Las
   // dos ramas muestran lo mismo — la segunda es el fallback para datos ya mapeados sin ISO.
-  const fechaTexto = partido.fechaISO
-    ? formatDateTime(partido.fechaISO)
-    : partido.fecha && partido.hora
-    ? formatDateTime(`${partido.fecha}T${partido.hora}`)
-    : partido.fecha
-    ? formatDate(partido.fecha)
-    : 'Sin fecha';
+  const fechaTexto = formatFechaPartido(
+    partido.fechaISO ?? (partido.fecha && partido.hora ? `${partido.fecha}T${partido.hora}` : partido.fecha)
+  );
 
   const estado: EstadoPartido = partido.estado ?? 'programado';
   const badge = badgeStyles[estado] ?? badgeStyles.programado;

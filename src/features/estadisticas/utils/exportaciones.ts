@@ -1,4 +1,5 @@
 import { construirCsv, type ColumnaCsv } from '../../../shared/utils/csv';
+import { diaPartido } from '../../../shared/utils/fechaPartido';
 import type { FilaAnalitica } from '../services/filasService';
 import type { PartidoTimeline } from '../services/timelineService';
 import type { FilaPartidoAmbosEquipos } from '../services/filasPartidoAmbosService';
@@ -19,13 +20,7 @@ import { calcularMetricasEquipo, calcularMetricasJugadores, type MetricasEquipo 
  */
 
 /** Sólo la fecha, sin hora: es lo que Excel parsea como fecha sin pelear con la zona horaria. */
-const soloFecha = (iso: string): string => {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const mes = String(d.getMonth() + 1).padStart(2, '0');
-  const dia = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mes}-${dia}`;
-};
+const soloFecha = (iso: string): string => diaPartido(iso);
 
 const COLUMNAS_FILAS: Array<ColumnaCsv<FilaAnalitica>> = [
   { encabezado: 'Fecha', valor: (f) => soloFecha(f.fecha) },

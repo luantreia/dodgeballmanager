@@ -11,11 +11,7 @@ import type { Competencia } from '../../../../shared/utils/types/types';
 import { getParticipaciones as getCompetencias } from '../../../competencias/services/equipoCompetenciaService';
 import { useEquipo } from '../../../../app/providers/EquipoContext';
 import { useToast } from '../../../../shared/components/Toast/ToastProvider';
-import {
-  formatDateTime,
-  fromDatetimeLocalValue,
-  toDatetimeLocalValue,
-} from '../../../../shared/utils/formatDate';
+import { esSoloDia, fechaDesdeInput, formatFechaPartido, valorInputPartido } from '../../../../shared/utils/fechaPartido';
 import SelectorSede, { lugarDe, lugarParaGuardar, textoLugar, type Lugar } from '../../../../shared/features/sedes/SelectorSede';
 import { extraerYoutubeId } from '../../../../shared/utils/youtube';
 import ModalSolicitudVideoPartido from './ModalSolicitudVideoPartido';
@@ -68,7 +64,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
       const detalle = await getPartidoDetallado(partidoId);
       setPartido(detalle);
       setDatosEdicion({
-        fecha: toDatetimeLocalValue(detalle.fecha),
+        fecha: valorInputPartido(detalle.fecha),
         lugar: lugarDe(detalle),
         estado: detalle.estado || 'programado',
         nombrePartido: detalle.nombrePartido || '',
@@ -126,7 +122,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
       const payload = {
         ...rest,
         ...lugarParaGuardar(lugar),
-        fecha: fromDatetimeLocalValue(fecha),
+        fecha: fechaDesdeInput(fecha, partido?.fecha),
       };
       await editarPartido(partidoId, payload);
       await cargar();
@@ -247,6 +243,9 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
                       }
                       className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
                     />
+                    {esSoloDia(partido?.fecha) && (
+                      <p className="mt-1 text-xs text-slate-600">Todavía no tiene hora. Si dejás 00:00, se guarda sólo el día.</p>
+                    )}
                   </div>
                   <SelectorSede
                     value={datosEdicion.lugar}
@@ -385,7 +384,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
             ) : (
               <div className="space-y-2">
                 <p><strong>Nombre:</strong> {partido.nombrePartido || 'No especificado'}</p>
-                <p><strong>Fecha:</strong> {partido.fecha ? formatDateTime(partido.fecha) : 'No especificada'}</p>
+                <p><strong>Fecha:</strong> {partido.fecha ? formatFechaPartido(partido.fecha) : 'No especificada'}</p>
                 <p><strong>Ubicación:</strong> {textoLugar(partido) || 'No especificada'}</p>
                 <p><strong>Estado:</strong> {partido.estado || 'No especificado'}</p>
                 <p><strong>Modalidad:</strong> {partido.modalidad || 'No especificada'}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import EstadisticaCard from '../../../shared/components/EstadisticaCard/EstadisticaCard';
 import { useEquipo } from '../../../app/providers/EquipoContext';
@@ -55,7 +56,7 @@ const DashboardPage = () => {
         // navegador lo parsea como medianoche UTC, así que el partido de esta tarde daba
         // "anterior a ahora" y quedaba fuera de "próximos partidos" — justo el que importa.
         const instante = (partido: Partido) =>
-          new Date(partido.fechaISO ?? `${partido.fecha}T${partido.hora ?? '00:00'}`).getTime();
+          fechaDePartido(partido.fechaISO ?? `${partido.fecha}T${partido.hora ?? '00:00'}`)?.getTime() ?? NaN;
 
         // El corte de abajo es el arranque del día de hoy, no `ahora`: un partido que empezó
         // hace media hora todavía se está jugando y tiene que seguir a la vista.

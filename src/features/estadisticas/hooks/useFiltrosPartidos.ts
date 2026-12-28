@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import type { PartidoTimeline } from '../services/timelineService';
 
 export type ClaveFaceta =
@@ -109,8 +110,8 @@ const pasaFaceta = (partido: PartidoTimeline, clave: ClaveFaceta, filtros: Filtr
 
 const enRango = (partido: PartidoTimeline, desde: string, hasta: string): boolean => {
   if (!desde && !hasta) return true;
-  const t = new Date(partido.fecha).getTime();
-  if (Number.isNaN(t)) return false;
+  const t = fechaDePartido(partido.fecha)?.getTime();
+  if (t === undefined) return false;
   // Los inputs date dan 'YYYY-MM-DD' y se leen como día local. El extremo `hasta` incluye
   // el día entero: si no, un partido de las 20:00 del último día quedaba afuera.
   if (desde && t < new Date(`${desde}T00:00:00`).getTime()) return false;

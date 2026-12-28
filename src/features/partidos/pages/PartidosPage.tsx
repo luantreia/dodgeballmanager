@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { useSearchParams } from 'react-router-dom';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import BarraFiltros from '../../../shared/components/BarraFiltros/BarraFiltros';
@@ -115,8 +116,7 @@ const PartidosPage = () => {
       // esto, los partidos nocturnos se clasificaban un día corrido.
       const instante = (partido: Partido) => {
         const valor = partido.fechaISO ?? (partido.fecha ? `${partido.fecha}T${partido.hora ?? '00:00'}` : null);
-        if (!valor) return NaN;
-        return new Date(valor).getTime();
+        return fechaDePartido(valor)?.getTime() ?? NaN;
       };
 
       partidos.forEach((partido) => {

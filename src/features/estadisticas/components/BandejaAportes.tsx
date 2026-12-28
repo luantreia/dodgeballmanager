@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { listarAportes, resolverAporte, type AporteJugador, type Totales } from '../services/aportesService';
 
@@ -92,7 +93,7 @@ const BandejaAportes = ({ equipoId, onCambio }: Props) => {
                 <p className="font-medium text-slate-900">{nombre(a.jugador)}</p>
                 <p className="text-xs text-slate-500">
                   {a.partido.equipoLocal?.nombre ?? 'Local'} vs {a.partido.equipoVisitante?.nombre ?? 'Visitante'} ·{' '}
-                  {new Date(a.partido.fecha).toLocaleDateString('es-AR')}
+                  {fechaDePartido(a.partido.fecha)?.toLocaleDateString('es-AR')}
                 </p>
                 <p className="mt-0.5 text-xs tabular-nums text-slate-700">
                   Aporta <span className="font-semibold">{fmt(a.totales)}</span>

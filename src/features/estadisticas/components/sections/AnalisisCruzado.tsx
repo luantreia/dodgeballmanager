@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { diaPartido } from '../../../../shared/utils/fechaPartido';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
@@ -73,7 +74,7 @@ const VACIO = (): Acumulador => ({ throws: 0, hits: 0, outs: 0, catches: 0, surv
  */
 const etiquetaFecha = (iso: string | null): string => {
   if (!iso) return 'Sin fecha';
-  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const m = diaPartido(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return 'Sin fecha';
   return `${m[3]}/${m[2]}`;
 };

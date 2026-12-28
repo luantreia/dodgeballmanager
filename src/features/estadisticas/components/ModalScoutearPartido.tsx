@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
-import { formatDateTime } from '../../../shared/utils/formatDate';
+import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { getParticipaciones } from '../../competencias/services/equipoCompetenciaService';
 import { getPartidos } from '../../partidos/services/partidoService';
 import {
@@ -287,7 +287,7 @@ const ModalScoutearPartido = ({ equipoId, onClose, onCreada }: Props) => {
                                     {p.equipoLocal?.nombre ?? 'Local'} vs {p.equipoVisitante?.nombre ?? 'Visitante'}
                                   </span>
                                   <span className="shrink-0 text-xs text-slate-500">
-                                    {creando === p.id ? 'Creando…' : formatDateTime(p.fechaISO ?? p.fecha)}
+                                    {creando === p.id ? 'Creando…' : formatFechaPartido(p.fechaISO ?? p.fecha)}
                                   </span>
                                 </button>
                               </li>

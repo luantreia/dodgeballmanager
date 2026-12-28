@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { esSoloDia, fechaDePartido } from '../../../shared/utils/fechaPartido';
 import { useNavigate } from 'react-router-dom';
 import ConfirmModal from '../../../shared/components/ConfirmModal/ConfirmModal';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -81,17 +82,20 @@ const SeccionCalendario = ({ equipoId, puedeEditar, entrenamientos, cargando, on
         onClick: () => setAbierta(e._id),
       };
     });
-    const dePartidos = partidos.filter((p) => p.fechaISO).map((p): EventoCalendario => {
+    const dePartidos = partidos.flatMap((p): EventoCalendario[] => {
+      const inicio = fechaDePartido(p.fechaISO);
+      if (!inicio) return [];
       const rival = p.equipoLocal?._id === equipoId ? p.equipoVisitante?.nombre : p.equipoLocal?.nombre;
-      return {
+      return [{
         id: p.id,
-        inicio: new Date(p.fechaISO as string),
+        inicio,
+        sinHora: esSoloDia(p.fechaISO),
         titulo: `vs ${rival ?? p.rival ?? 'rival a confirmar'}`,
         detalle: p.competencia?.nombre ?? 'Partido',
         tono: 'partido',
         cancelado: p.estado === 'cancelado',
         onClick: () => navigate('/partidos'),
-      };
+      }];
     });
     // El servidor agenda 4 semanas; lo que sigue se muestra como previsto.
     return [...deEntrenamientos, ...dePartidos, ...previstos(horarios, semana, sumarDias(new Date(), 28).getTime())];

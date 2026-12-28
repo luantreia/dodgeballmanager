@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { fechaDePartido } from '../../../shared/utils/fechaPartido';
 import type { PartidoTimeline } from '../services/timelineService';
 
 type Props = {
@@ -77,8 +78,8 @@ const LineaTemporalPartidos = ({ partidos, onAbrir, onDescargar, onPartidoComple
     const mapa = new Map<string, { titulo: string; partidos: PartidoTimeline[] }>();
 
     for (const partido of partidos) {
-      const fecha = new Date(partido.fecha);
-      if (Number.isNaN(fecha.getTime())) continue;
+      const fecha = fechaDePartido(partido.fecha);
+      if (!fecha) continue;
       // Componentes locales: el backend guarda UTC y un partido nocturno de Argentina cae en
       // el mes siguiente si se lee la fecha en UTC.
       const clave = `${fecha.getFullYear()}-${String(fecha.getMonth()).padStart(2, '0')}`;
@@ -117,7 +118,7 @@ const LineaTemporalPartidos = ({ partidos, onAbrir, onDescargar, onPartidoComple
           <ol className="space-y-1 border-l-2 border-slate-200 pl-3">
             {grupo.partidos.map((partido) => {
               const marca = marcaDe(partido);
-              const fecha = new Date(partido.fecha);
+              const fecha = fechaDePartido(partido.fecha);
               const ganó = partido.marcadorEquipo > partido.marcadorRival;
               const empate = partido.marcadorEquipo === partido.marcadorRival;
               const hayMarcador = partido.estado === 'finalizado' || partido.estado === 'en_juego' || partido.estado === 'suspendido';
@@ -143,7 +144,7 @@ const LineaTemporalPartidos = ({ partidos, onAbrir, onDescargar, onPartidoComple
                       className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:border-brand-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 [touch-action:manipulation]"
                     >
                       <span className="w-10 shrink-0 text-[11px] tabular-nums text-muted">
-                        {fecha.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
+                        {fecha?.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
                       </span>
 
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">

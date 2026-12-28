@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
-import { formatDateTime } from '../../../shared/utils/formatDate';
+import { formatFechaPartido } from '../../../shared/utils/fechaPartido';
 import { getParticipaciones } from '../../competencias/services/equipoCompetenciaService';
 import { getPartidos } from '../../partidos/services/partidoService';
 import {
@@ -179,7 +179,7 @@ const ModalPlanillasHuerfanas = ({ equipoId, onClose, onCambio }: Props) => {
                       <div>
                         <p className="font-medium text-slate-800">Planilla {pl.modo === 'sets' ? 'set a set' : 'directa'}</p>
                         <p className="text-xs text-slate-500">
-                          {pl.estado} · última edición {formatDateTime(pl.updatedAt ?? pl.createdAt ?? '')}
+                          {pl.estado} · última edición {formatFechaPartido(pl.updatedAt ?? pl.createdAt ?? '')}
                         </p>
                       </div>
                       {pl.estado === 'borrador' ? (
@@ -254,7 +254,7 @@ const ModalPlanillasHuerfanas = ({ equipoId, onClose, onCambio }: Props) => {
                       <span className="font-medium text-slate-800">
                         {p.equipoLocal?.nombre ?? 'Local'} vs {p.equipoVisitante?.nombre ?? 'Visitante'}
                       </span>
-                      <span className="shrink-0 text-xs text-slate-500">{formatDateTime(p.fechaISO ?? p.fecha)}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{formatFechaPartido(p.fechaISO ?? p.fecha)}</span>
                     </button>
                   </li>
                 ))}
@@ -272,7 +272,7 @@ const ModalPlanillasHuerfanas = ({ equipoId, onClose, onCambio }: Props) => {
                 <strong>
                   {destino.equipoLocal?.nombre ?? 'Local'} vs {destino.equipoVisitante?.nombre ?? 'Visitante'}
                 </strong>{' '}
-                ({formatDateTime(destino.fechaISO ?? destino.fecha)}). Los presentes, sets y estadísticas se
+                ({formatFechaPartido(destino.fechaISO ?? destino.fecha)}). Los presentes, sets y estadísticas se
                 mantienen tal cual los cargaste.
               </p>
             </div>
