@@ -9,12 +9,14 @@ import {
 } from '../../services/partidoService';
 import type { Competencia } from '../../../../shared/utils/types/types';
 import { getParticipaciones as getCompetencias } from '../../../competencias/services/equipoCompetenciaService';
+import { useEquipo } from '../../../../app/providers/EquipoContext';
 import { useToast } from '../../../../shared/components/Toast/ToastProvider';
 import {
   formatDateTime,
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
 } from '../../../../shared/utils/formatDate';
+import SelectorSede, { lugarDe, lugarParaGuardar, textoLugar, type Lugar } from '../../../../shared/features/sedes/SelectorSede';
 import { extraerYoutubeId } from '../../../../shared/utils/youtube';
 import ModalSolicitudVideoPartido from './ModalSolicitudVideoPartido';
 
@@ -27,12 +29,13 @@ interface ModalInformacionPartidoProps {
 
 const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura = false }: ModalInformacionPartidoProps) => {
   const { addToast } = useToast();
+  const { equipoSeleccionado } = useEquipo();
   const [partido, setPartido] = useState<PartidoDetallado | null>(null);
   const [loading, setLoading] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
   const [datosEdicion, setDatosEdicion] = useState<{
     fecha: string;
-    ubicacion: string;
+    lugar: Lugar;
     estado: string;
     nombrePartido: string;
     marcadorLocal: number;
@@ -66,7 +69,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
       setPartido(detalle);
       setDatosEdicion({
         fecha: toDatetimeLocalValue(detalle.fecha),
-        ubicacion: detalle.ubicacion || '',
+        lugar: lugarDe(detalle),
         estado: detalle.estado || 'programado',
         nombrePartido: detalle.nombrePartido || '',
         marcadorLocal: detalle.marcadorLocal || 0,
@@ -119,9 +122,10 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
       return;
     }
     try {
-      const { fecha, ...rest } = datosEdicion;
+      const { fecha, lugar, ...rest } = datosEdicion;
       const payload = {
         ...rest,
+        ...lugarParaGuardar(lugar),
         fecha: fromDatetimeLocalValue(fecha),
       };
       await editarPartido(partidoId, payload);
@@ -244,17 +248,11 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
                       className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="modalinformacionpartido-ubicacion" className="block text-sm font-medium text-slate-700">Ubicación</label>
-                    <input id="modalinformacionpartido-ubicacion"
-                      type="text"
-                      value={datosEdicion.ubicacion}
-                      onChange={(e) =>
-                        setDatosEdicion((prev) => (prev ? { ...prev, ubicacion: e.target.value } : prev))
-                      }
-                      className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
-                    />
-                  </div>
+                  <SelectorSede
+                    value={datosEdicion.lugar}
+                    onChange={(lugar) => setDatosEdicion((prev) => (prev ? { ...prev, lugar } : prev))}
+                    equipoId={equipoSeleccionado?.id}
+                  />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
@@ -388,7 +386,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
               <div className="space-y-2">
                 <p><strong>Nombre:</strong> {partido.nombrePartido || 'No especificado'}</p>
                 <p><strong>Fecha:</strong> {partido.fecha ? formatDateTime(partido.fecha) : 'No especificada'}</p>
-                <p><strong>Ubicación:</strong> {partido.ubicacion || 'No especificada'}</p>
+                <p><strong>Ubicación:</strong> {textoLugar(partido) || 'No especificada'}</p>
                 <p><strong>Estado:</strong> {partido.estado || 'No especificado'}</p>
                 <p><strong>Modalidad:</strong> {partido.modalidad || 'No especificada'}</p>
                 <p><strong>Categoría:</strong> {partido.categoria || 'No especificada'}</p>

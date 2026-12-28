@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Overlay } from 'overtime-kit';
+import SelectorSede, { LUGAR_VACIO, type Lugar } from '../../../../shared/features/sedes/SelectorSede';
 import { crearPartidoAmistoso } from '../../services/partidoService';
 import { obtenerOpcionesEquipos, type EquipoOpcion } from '../../../equipo/services/equipoService';
 
@@ -14,7 +15,7 @@ type CrearFormState = {
   rival: string;
   fecha: string;
   hora: string;
-  escenario: string;
+  lugar: Lugar;
   rivalId: string;
   modalidad: ModalidadPartido;
   categoria: CategoriaPartido;
@@ -31,7 +32,7 @@ const crearFormDefault = (): CrearFormState => ({
   rival: '',
   fecha: '',
   hora: '',
-  escenario: '',
+  lugar: LUGAR_VACIO,
   rivalId: '',
   modalidad: 'Foam',
   categoria: 'Mixto',
@@ -142,7 +143,7 @@ export const ModalCrearPartido = ({ isOpen, equipoId, onClose, onSuccess }: Moda
         rival: form.rival.trim(),
         fecha: form.fecha,
         hora: form.hora || undefined,
-        escenario: form.escenario || undefined,
+        lugar: form.lugar,
         rivalId: form.rivalId,
         modalidad: form.modalidad,
         categoria: form.categoria,
@@ -255,20 +256,7 @@ export const ModalCrearPartido = ({ isOpen, equipoId, onClose, onSuccess }: Moda
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700" htmlFor="crear-escenario">
-            Escenario
-          </label>
-          <input
-            id="crear-escenario"
-            name="escenario"
-            type="text"
-            value={form.escenario}
-            onChange={handleChange}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            placeholder="Cancha o lugar (opcional)"
-          />
-        </div>
+        <SelectorSede value={form.lugar} onChange={(lugar) => setForm((prev) => ({ ...prev, lugar }))} equipoId={equipoId} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
