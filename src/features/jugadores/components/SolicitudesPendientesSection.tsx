@@ -260,7 +260,7 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
                       }
                       const creadoPorId = sol.creadoPor;
                       const userCreador = usuariosCreadores.get(creadoPorId);
-                      if (userCreador) return `${userCreador.nombre} (${userCreador.email})`;
+                      if (userCreador) return userCreador.nombre;
                       return `Usuario ${creadoPorId.slice(-6)}`;
                     })()}
                     {' | '}

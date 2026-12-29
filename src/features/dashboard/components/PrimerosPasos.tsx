@@ -22,7 +22,7 @@ const PrimerosPasos = ({ equipoId, verificado }: Props) => {
     let cancelado = false;
     getJugadoresEquipo({ equipoId })
       .then((jugadores) => {
-        if (!cancelado) setCantidadJugadores(jugadores.length);
+        if (!cancelado) setCantidadJugadores(jugadores.filter((j) => j.rolEnEquipo !== 'entrenador').length);
       })
       .catch(() => {
         // Sin el conteo no sabemos si mostrar la guía: mejor no mostrar nada que mostrarla mal.

@@ -104,6 +104,9 @@ const SeccionPlantel = () => {
 
   if (!equipoSeleccionado) return null;
 
+  const cantidadTecnicos = jugadores.filter((j) => j.rolEnEquipo === 'entrenador').length;
+  const cantidadJugadores = jugadores.length - cantidadTecnicos;
+
   return (
     <div className="space-y-6">
       {/* Las solicitudes van primero: son lo único de esta pantalla que espera una decisión. */}
@@ -111,7 +114,8 @@ const SeccionPlantel = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-500">
-          {jugadores.length} {jugadores.length === 1 ? 'jugador con contrato vigente' : 'jugadores con contrato vigente'}
+          {cantidadJugadores} {cantidadJugadores === 1 ? 'jugador' : 'jugadores'}
+          {cantidadTecnicos > 0 ? ` y ${cantidadTecnicos} del cuerpo técnico` : ''} con contrato vigente
         </p>
         {esAdmin ? (
         <button

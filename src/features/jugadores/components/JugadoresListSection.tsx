@@ -66,6 +66,15 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
     onSolicitudSuccess?.();
   };
 
+  const grupos = useMemo(
+    () =>
+      [
+        { titulo: 'Jugadores', integrantes: jugadores.filter((j) => j.rolEnEquipo !== 'entrenador') },
+        { titulo: 'Cuerpo técnico', integrantes: jugadores.filter((j) => j.rolEnEquipo === 'entrenador') },
+      ].filter((g) => g.integrantes.length > 0),
+    [jugadores]
+  );
+
   const editingJugador = editingContratoId ? jugadoresPorContrato.get(editingContratoId) : null;
 
   return (
@@ -102,38 +111,45 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
                   {puedeEditar ? <th className="px-6 py-3 text-right">Acciones</th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white text-sm text-slate-700">
-                {jugadores.map((jugador) => (
-                  <tr key={jugador.id} className="hover:bg-slate-50/60">
-                    <td className="px-6 py-4 font-medium text-slate-900">{jugador.nombre}{jugador.tag && <span className="ml-2 text-xs font-normal text-slate-500">@{jugador.tag}</span>}</td>
-                    <td className="px-6 py-4 text-slate-600">{jugador.rolEnEquipo ?? jugador.posicion}</td>
-                    <td className="px-6 py-4">#{jugador.numeroCamiseta ?? '—'}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${estadoColorMap[jugador.estado]}`}>
-                        {ETIQUETA_VIGENCIA[jugador.estado]}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col text-xs text-slate-500">
-                        <span>Inicio: {jugador.fechaInicio ?? '—'}</span>
-                        <span>Fin: {jugador.fechaFin ?? '—'}</span>
-                      </div>
-                    </td>
-                    {puedeEditar ? (
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => jugador.contratoId && handleEditarJugador(jugador.contratoId)}
-                        disabled={!jugador.contratoId}
-                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        Editar
-                      </button>
-                    </td>
-                    ) : null}
+              {grupos.map(({ titulo, integrantes }) => (
+                <tbody key={titulo} className="divide-y divide-slate-100 bg-white text-sm text-slate-700">
+                  <tr className="bg-slate-50">
+                    <th scope="rowgroup" colSpan={puedeEditar ? 6 : 5} className="px-6 py-2 text-left text-xs font-semibold text-slate-600">
+                      {titulo} ({integrantes.length})
+                    </th>
                   </tr>
-                ))}
-              </tbody>
+                  {integrantes.map((jugador) => (
+                    <tr key={jugador.contratoId ?? jugador.id} className="hover:bg-slate-50/60">
+                      <td className="px-6 py-4 font-medium text-slate-900">{jugador.nombre}{jugador.tag && <span className="ml-2 text-xs font-normal text-slate-500">@{jugador.tag}</span>}</td>
+                      <td className="px-6 py-4 text-slate-600">{jugador.rolEnEquipo ?? jugador.posicion}</td>
+                      <td className="px-6 py-4">#{jugador.numeroCamiseta ?? '—'}</td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${estadoColorMap[jugador.estado]}`}>
+                          {ETIQUETA_VIGENCIA[jugador.estado]}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col text-xs text-slate-500">
+                          <span>Inicio: {jugador.fechaInicio ?? '—'}</span>
+                          <span>Fin: {jugador.fechaFin ?? '—'}</span>
+                        </div>
+                      </td>
+                      {puedeEditar ? (
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => jugador.contratoId && handleEditarJugador(jugador.contratoId)}
+                          disabled={!jugador.contratoId}
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Editar
+                        </button>
+                      </td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
             </div>
           </div>
