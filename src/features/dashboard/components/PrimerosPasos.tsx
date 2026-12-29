@@ -4,6 +4,7 @@ import { getJugadoresEquipo } from '../../jugadores/services/jugadorEquipoServic
 
 type Props = {
   equipoId: string;
+  /** El equipo queda verificado cuando una liga lo acepta. */
   verificado: boolean;
 };
 
@@ -11,7 +12,7 @@ type Paso = { hecho: boolean; titulo: string; detalle: string; to: string; cta: 
 
 /**
  * Guía para un equipo recién creado. El dashboard de un equipo nuevo estaba vacío, sin decir
- * qué hacer primero. Se muestra mientras falte armar el plantel o verificar el equipo, y se va
+ * qué hacer primero. Se muestra mientras falte armar el plantel o entrar a una liga, y se va
  * sola cuando las dos cosas están hechas.
  */
 const PrimerosPasos = ({ equipoId, verificado }: Props) => {
@@ -53,12 +54,12 @@ const PrimerosPasos = ({ equipoId, verificado }: Props) => {
     },
     {
       hecho: verificado,
-      titulo: 'Verificación del equipo',
+      titulo: 'Anotate en una liga',
       detalle: verificado
-        ? 'Tu equipo ya está verificado.'
-        : 'Dejanos un contacto y un administrador de Overtime te escribe para verificarlo. Hasta entonces podés usar todo, menos inscribirte en torneos.',
+        ? 'Ya te aceptaron en una liga.'
+        : 'Buscá la temporada y mandá el pedido. Entrás cuando la organización lo acepta.',
       to: '/partidos?pestana=competencias',
-      cta: 'Pedir verificación',
+      cta: 'Buscar una liga',
     },
   ];
 

@@ -25,16 +25,6 @@ const TeamSelector = () => {
       texto={equipoSeleccionado?.nombre ?? 'Seleccionar equipo'}
       opciones={equipos.map((e) => ({ valor: e.id, texto: e.nombre }))}
       onCambiar={seleccionarEquipo}
-      marca={
-        equipoSeleccionado?.verificado === false ? (
-          <span
-            title="Equipo sin verificar: todavía no puede inscribirse a competencias"
-            className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-2xs font-semibold uppercase text-amber-700"
-          >
-            Sin verificar
-          </span>
-        ) : null
-      }
     />
   );
 };

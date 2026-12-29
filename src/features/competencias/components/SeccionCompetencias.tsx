@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import CompetenciaCard from '../../../shared/components/CompetenciaCard';
 import DetalleCompetencia from './DetalleCompetencia';
-import PedidoVerificacion from './PedidoVerificacion';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { usePermisos } from '../../../app/hooks/usePermisos';
 import { getParticipaciones } from '../services/equipoCompetenciaService';
@@ -116,16 +115,10 @@ const SeccionCompetencias = () => {
   return (
     <div className="space-y-6">
 
-      {!esAdmin ? null : equipoSeleccionado.verificado === false ? (
-        <PedidoVerificacion
-          equipoId={equipoSeleccionado.id}
-          nombre={equipoSeleccionado.nombre}
-          solicitadaEn={equipoSeleccionado.verificacionSolicitadaEn}
-        />
-      ) : (
+      {esAdmin ? (
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
         <h2 className="text-lg font-semibold text-slate-900">Solicitar inscripción</h2>
-        <p className="mt-1 text-sm text-slate-500">Completá los datos de la competencia que deseás solicitar.</p>
+        <p className="mt-1 text-sm text-slate-500">Elegí la temporada y mandá el pedido. Entrás cuando la organización lo acepta.</p>
 
         <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={handleInscripcion}>
           <div className="md:col-span-1">
@@ -177,7 +170,7 @@ const SeccionCompetencias = () => {
           </div>
         </form>
       </section>
-      )}
+      ) : null}
 
       {loading ? (
         <p className="text-sm text-slate-500">Cargando participaciones…</p>

@@ -17,7 +17,6 @@ export type BackendEquipo = {
   creadoPor?: string;
   redesSociales?: RedesSociales;
   verificado?: boolean;
-  verificacionSolicitadaEn?: string | null;
   /** Sólo en `/equipos/admin`. */
   misPermisos?: string[];
 };
@@ -36,7 +35,6 @@ const mapEquipo = (equipo: BackendEquipo): Equipo => ({
   descripcion: equipo.descripcion,
   redesSociales: equipo.redesSociales,
   verificado: Boolean(equipo.verificado),
-  verificacionSolicitadaEn: equipo.verificacionSolicitadaEn ?? null,
   // Recién creado (o sin el dato) lo administra quien lo pide.
   misPermisos: equipo.misPermisos ?? ['team.*'],
 });
@@ -175,17 +173,3 @@ export const getMisPermisosEquipo = async (equipoId: string): Promise<{
 }> => {
   return authFetch(`/equipos/${equipoId}/mis-permisos`);
 };
-
-export type ContactoVerificacion = {
-  email?: string;
-  whatsapp?: string;
-  instagram?: string;
-  otro?: string;
-};
-
-/** Pide que Overtime verifique el equipo. El contacto sólo lo ve el Super Admin. */
-export const solicitarVerificacionEquipo = (equipoId: string, contacto: ContactoVerificacion) =>
-  authFetch<{ ok: boolean; verificacionSolicitadaEn: string }>(`/equipos/${equipoId}/solicitar-verificacion`, {
-    method: 'POST',
-    body: contacto,
-  });
