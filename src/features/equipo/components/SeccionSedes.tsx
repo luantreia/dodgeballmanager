@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { authFetch } from '../../../shared/utils/authFetch';
 import { crearSolicitudEdicion } from '../../../shared/features/solicitudes/services/solicitudesEdicionService';
 import FormularioSede, { tieneUbicacion, type DatosSede } from '../../../shared/features/sedes/FormularioSede';
+import BuscadorDestino from '../../../shared/features/sedes/BuscadorDestino';
 import type { ISolicitudCrearPayload } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 
@@ -224,22 +225,8 @@ const EditorCompartir = ({ sede, onGuardada }: { sede: Sede; onGuardada: () => v
       usos: c.usos,
     }))
   );
-  const [opciones, setOpciones] = useState<{ tipo: 'equipo' | 'organizacion'; id: string; nombre: string }[]>([]);
-  const [q, setQ] = useState('');
-  useEffect(() => {
-    void Promise.all([authFetch<Ref[]>('/equipos').catch(() => []), authFetch<Ref[]>('/organizaciones').catch(() => [])]).then(([e, o]) =>
-      setOpciones([
-        ...e.filter((x) => x._id !== idDe(sede.equipo)).map((x) => ({ tipo: 'equipo' as const, id: x._id, nombre: x.nombre })),
-        ...o.map((x) => ({ tipo: 'organizacion' as const, id: x._id, nombre: x.nombre })),
-      ])
-    );
-  }, [sede.equipo]);
-  const sugerencias = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (t.length < 2) return [];
-    const ya = new Set(filas.map((f) => `${f.tipo}:${f.id}`));
-    return opciones.filter((o) => o.nombre.toLowerCase().includes(t) && !ya.has(`${o.tipo}:${o.id}`)).slice(0, 8);
-  }, [q, opciones, filas]);
+  const duenio = idDe(sede.equipo);
+  const excluir = useMemo(() => [...filas, { tipo: 'equipo' as const, id: duenio }], [filas, duenio]);
 
   const guardar = async () => {
     try {
@@ -282,28 +269,10 @@ const EditorCompartir = ({ sede, onGuardada }: { sede: Sede; onGuardada: () => v
           </div>
         </div>
       ))}
-      <div className="relative">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Agregar equipo u organización…" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        {sugerencias.length > 0 && (
-          <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-            {sugerencias.map((o) => (
-              <li key={`${o.tipo}-${o.id}`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilas((fs) => [...fs, { ...o, usos: o.tipo === 'equipo' ? ['local'] : ['jornadas'] }]);
-                    setQ('');
-                  }}
-                  className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-slate-50"
-                >
-                  <span className="truncate">{o.nombre}</span>
-                  <span className="text-xs text-slate-500">{o.tipo === 'equipo' ? 'Equipo' : 'Organización'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <BuscadorDestino
+        excluir={excluir}
+        onElegir={(d) => setFilas((fs) => [...fs, { ...d, usos: d.tipo === 'equipo' ? ['local'] : ['jornadas'] }])}
+      />
       <button type="button" onClick={guardar} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
         Guardar
       </button>
