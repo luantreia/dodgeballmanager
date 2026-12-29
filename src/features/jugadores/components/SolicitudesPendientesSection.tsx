@@ -4,6 +4,7 @@ import { getUsuarioById } from '../../auth/services/usersService';
 import type { Usuario } from '../../../shared/utils/types/types';
 import type { ISolicitudEdicion } from '../../../shared/features/solicitudes/types/solicitudesEdicion';
 import { getEquipoAdministradoresIds } from '../../equipo/services/equipoService';
+import { idDePersona, idsQueAdministran, permisosDeFichaje, type RefPersona } from '../../../shared/features/solicitudes/aprobacionFichaje';
 import { useAuth } from '../../../app/providers/AuthContext';
 import { authFetch } from '../../../shared/utils/authFetch';
 import { useToast, useConfirm } from '../../../shared/components/Toast/ToastProvider';
@@ -38,8 +39,13 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
     try {
       setLoading(true);
       // Obtener todas las solicitudes pendientes (servicio central)
-      const resp = await getSolicitudesEdicion({ estado: 'pendiente' });
-      const todasPendientes = resp.solicitudes;
+      // El backend pagina: se piden todas las páginas o las de este equipo pueden quedar afuera.
+      const todasPendientes: ISolicitudEdicion[] = [];
+      for (let page = 1, paginas = 1; page <= paginas; page++) {
+        const resp = await getSolicitudesEdicion({ estado: 'pendiente', page, limit: 100 });
+        todasPendientes.push(...resp.solicitudes);
+        paginas = resp.totalPages;
+      }
 
       // Obtener relaciones del equipo para mapear contratoId -> jugadorId/equipoId
       const relacionesEquipo = await authFetch<Array<{ _id: string; jugador: string | { _id: string }; equipo: string | { _id: string } }>>(
@@ -88,7 +94,10 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
       }
 
       // Cargar usuarios creadores
-      const creadorIds = relacionadas.map((s: ISolicitudEdicion) => s.creadoPor);
+      const creadorIds = relacionadas
+        .filter((s) => typeof s.creadoPor === 'string')
+        .map((s) => idDePersona(s.creadoPor))
+        .filter(Boolean);
       const idsUnicos = Array.from(new Set(creadorIds));
 
       for (const creadorId of idsUnicos) {
@@ -119,19 +128,11 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
       await Promise.all(
         jugadorIds.map(async (jid) => {
           try {
-            const jugador = await authFetch<{ _id: string; nombre: string; administradores?: any[] }>(
+            const jugador = await authFetch<{ _id: string; nombre: string; creadoPor?: RefPersona; administradores?: RefPersona[] }>(
               `/jugadores/${jid}`
             );
             setJugadorNombres(prev => new Map(prev.set(jid, jugador?.nombre)));
-            const admins: string[] = Array.isArray(jugador?.administradores)
-              ? jugador.administradores.map((a: any) => {
-                  if (typeof a === 'string') return a;
-                  if (a?._id) return String(a._id);
-                  if (a?.id) return String(a.id);
-                  return String(a);
-                })
-              : [];
-            setJugadorAdmins(prev => new Map(prev.set(jid, admins)));
+            setJugadorAdmins(prev => new Map(prev.set(jid, idsQueAdministran(jugador))));
           } catch (e) {
             console.error('Error obteniendo jugador', jid, e);
           }
@@ -318,9 +319,6 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
                   })()}
 
                   {(() => {
-                    const creadorIdStr = String(sol.creadoPor);
-                    const usuarioIdStr = user?.id ? String(user.id) : '';
-
                     const d = sol.datosPropuestos as any;
                     let jugadorId = d?.jugadorId as string | undefined;
                     if (!jugadorId && sol.tipo === 'jugador-equipo-eliminar') {
@@ -331,36 +329,15 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
                       const contratoId = (sol.entidad as string) || undefined;
                       jugadorId = contratoJugadorResolver(contratoId);
                     }
-                    const adminsJugadorParaSolicitud = jugadorId ? (jugadorAdmins.get(jugadorId) || []) : [];
-
-                    const creadorEsEquipo = adminsEquipo.includes(creadorIdStr);
-                    const creadorEsJugador = adminsJugadorParaSolicitud.includes(creadorIdStr);
-                    const usuarioEsAdminEquipo = usuarioIdStr ? adminsEquipo.includes(usuarioIdStr) : false;
-                    const usuarioEsAdminJugador = usuarioIdStr ? adminsJugadorParaSolicitud.includes(usuarioIdStr) : false;
-                    const esCreador = Boolean(usuarioIdStr && creadorIdStr === usuarioIdStr);
-
-                    const esEliminarOEditar = sol.tipo === 'jugador-equipo-eliminar' || sol.tipo === 'jugador-equipo-editar';
-                    const puedeCancelar = esEliminarOEditar
-                      ? Boolean(esCreador || user?.rol === 'admin')
-                      : Boolean(esCreador || (creadorEsEquipo && usuarioEsAdminEquipo) || (creadorEsJugador && usuarioEsAdminJugador));
-
-                    let puedeAprobar = user?.rol === 'admin';
-                    if (!puedeAprobar) {
-                      if (esEliminarOEditar) {
-                        puedeAprobar = Boolean(usuarioEsAdminEquipo || usuarioEsAdminJugador);
-                      } else {
-                        if (creadorEsEquipo) puedeAprobar = usuarioEsAdminJugador;
-                        else if (creadorEsJugador) puedeAprobar = usuarioEsAdminEquipo;
-                        else puedeAprobar = usuarioEsAdminEquipo;
-                      }
-                    }
-
+                    const { puedeCancelar, puedeResponder, responde } = permisosDeFichaje({
+                      tipo: sol.tipo,
+                      creadoPor: sol.creadoPor,
+                      adminsEquipo,
+                      adminsJugador: jugadorId ? (jugadorAdmins.get(jugadorId) || []) : [],
+                      usuario: user,
+                    });
                     // De quién depende: es lo que más pregunta quien hizo el pedido.
-                    const aprobador = esEliminarOEditar
-                      ? 'el equipo o el jugador'
-                      : creadorEsEquipo
-                      ? 'el jugador'
-                      : 'el equipo';
+                    const aprobador = responde === 'equipo' ? 'el equipo' : 'el jugador';
 
                     return (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -373,7 +350,7 @@ const SolicitudesPendientesSection: React.FC<Props> = ({ equipoId, onRefresh }) 
                           >
                             Cancelar
                           </button>
-                        ) : puedeAprobar ? (
+                        ) : puedeResponder ? (
                           <>
                             <button
                               onClick={() => handleAprobar(sol._id)}

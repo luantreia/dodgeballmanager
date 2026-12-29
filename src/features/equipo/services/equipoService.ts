@@ -1,4 +1,5 @@
 import { authFetch } from '../../../shared/utils/authFetch';
+import { idsQueAdministran } from '../../../shared/features/solicitudes/aprobacionFichaje';
 import type { Equipo, RedesSociales } from '../../../shared/utils/types/types';
 
 export type UpdateEquipoPayload = {
@@ -133,13 +134,9 @@ export const obtenerOpcionesJugadoresParaEquipo = async (
   }));
 };
 
-export const getEquipoAdministradoresIds = async (equipoId: string): Promise<string[]> => {
-  const eq = await authFetch<BackendEquipo>(`/equipos/${equipoId}`);
-  const ids = new Set<string>();
-  if (eq.creadoPor) ids.add(String(eq.creadoPor));
-  (eq.administradores || []).forEach((id) => ids.add(String(id)));
-  return Array.from(ids);
-};
+/** Quiénes administran el equipo, incluida la persona que lo creó. */
+export const getEquipoAdministradoresIds = async (equipoId: string): Promise<string[]> =>
+  idsQueAdministran(await authFetch<BackendEquipo>(`/equipos/${equipoId}`));
 
 export const actualizarEquipo = async (
   equipoId: string,
