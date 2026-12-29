@@ -142,6 +142,7 @@ export type Tipo = 'inicio' | 'pausa' | 'reanuda' | 'ajuste' | 'cambio_tiempo';
 export type TipoTestMejorEs = 'mayor' | 'menor' | 'neutro';
 export type TokenUsuarioTipo = 'reset-password' | 'verificacion-email';
 export type Type = 'principal' | 'secundario' | 'linea';
+export type UsoDiarioApp = 'public' | 'manager' | 'dt' | 'organizaciones' | 'partido' | 'admin';
 export type Usos = 'local' | 'jornadas' | 'eventos' | 'actividades';
 export type UsuarioProvider = 'firebase' | 'local';
 export type UsuarioRol = 'lector' | 'editor' | 'admin';
@@ -869,6 +870,13 @@ export interface MatchTeam {
   updatedAt?: string;
 }
 
+export interface MeGustaTv {
+  item: string;
+  usuario: string;
+  createdAt: string;
+  _id: string;
+}
+
 export interface MensajeChat {
   sala: string;
   usuario: string;
@@ -1007,12 +1015,14 @@ export interface Partido {
     ronda: number;
     posicion: number;
     slot: Slot;
+    partido?: Ref<Partido>;
     } | null;
   avanzaPerdedorA: {
     llave: Llave;
     ronda: number;
     posicion: number;
     slot: Slot;
+    partido?: Ref<Partido>;
     } | null;
   nombrePartido?: string;
   videoUrl: string;
@@ -1294,6 +1304,12 @@ export interface RatingPeriodo {
   updatedAt?: string;
 }
 
+export interface ReproduccionesTv {
+  item: string;
+  total: number;
+  _id: string;
+}
+
 export interface ResultadoTest {
   equipo: Ref<Equipo>;
   jugador: Ref<Jugador>;
@@ -1427,6 +1443,14 @@ export interface TokenUsuario {
   updatedAt?: string;
 }
 
+export interface UsoDiario {
+  usuario: string;
+  app: UsoDiarioApp;
+  dia: string;
+  ultimoAcceso: string;
+  _id: string;
+}
+
 export interface Usuario {
   _id: string;
   email: string;
@@ -1460,4 +1484,12 @@ export interface Video {
   _id: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface VistaTv {
+  item: string;
+  persona: string;
+  dia: string;
+  createdAt: string;
+  _id: string;
 }
