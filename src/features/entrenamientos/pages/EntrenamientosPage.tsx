@@ -14,6 +14,9 @@ import {
 } from '../services/entrenamientoService';
 import ModalAsistencia from '../components/ModalAsistencia';
 import { useAvisoNuevoListener } from '../../notificaciones/context/AvisosContext';
+import PlanillaAsistencia from '../components/PlanillaAsistencia';
+import SeccionJugadores from '../components/SeccionJugadores';
+import SeccionEjercicios from '../../estrategia/components/SeccionEjercicios';
 import SeccionTests from '../components/SeccionTests';
 import SeccionCalendario from '../components/SeccionCalendario';
 import { nombreDeTipo } from '../constantes';
@@ -38,7 +41,9 @@ const claseAsistencia = (valor: number | null): string => {
  */
 const EntrenamientosPage = () => {
   const { equipoSeleccionado } = useEquipo();
-  const puedeEditar = usePermisos().puede('trainings.manage');
+  const { puede } = usePermisos();
+  const puedeEditar = puede('trainings.manage');
+  const esStaff = puede('players.view_private');
   const { addToast } = useToast();
 
   const [entrenamientos, setEntrenamientos] = useState<EntrenamientoResumen[]>([]);
@@ -51,7 +56,7 @@ const EntrenamientosPage = () => {
    * Pestañas y no una ruta nueva: el menú ya tiene ocho ítems y los tests son el complemento
    * del entrenamiento, no una sección aparte de la app. Además comparten el mismo plantel.
    */
-  const [pestania, setPestania] = useState<'calendario' | 'sesiones' | 'tests'>('calendario');
+  const [pestania, setPestania] = useState<'calendario' | 'sesiones' | 'jugadores' | 'ejercicios' | 'tests'>('calendario');
 
   const equipoId = equipoSeleccionado?.id;
 
@@ -131,6 +136,7 @@ const EntrenamientosPage = () => {
         items={[
           { id: 'calendario', label: 'Calendario' },
           { id: 'sesiones', label: 'Asistencia' },
+          ...(esStaff ? [{ id: 'jugadores' as const, label: 'Jugadores' }, { id: 'ejercicios' as const, label: 'Ejercicios' }] : []),
           { id: 'tests', label: 'Tests' },
         ]}
         value={pestania}
@@ -148,6 +154,10 @@ const EntrenamientosPage = () => {
           onAsistencia={setAbierto}
           onEliminar={setAEliminar}
         />
+      ) : pestania === 'jugadores' && esStaff ? (
+        <SeccionJugadores key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
+      ) : pestania === 'ejercicios' && esStaff ? (
+        <SeccionEjercicios key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
       ) : pestania === 'tests' ? (
         <SeccionTests equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
       ) : (
@@ -187,6 +197,8 @@ const EntrenamientosPage = () => {
         </section>
       )}
 
+      {esStaff && <PlanillaAsistencia equipoId={equipoSeleccionado.id} version={entrenamientos} />}
+
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-slate-900">Sesiones</h2>
 
@@ -217,6 +229,8 @@ const EntrenamientosPage = () => {
                       {e.estado === 'programado' ? ' · sin asistencia tomada' : ''}
                       {e.estado === 'cancelado' ? ' · cancelado' : ''}
                     </p>
+                    {e.cierre?.bien ? <p className="text-xs text-slate-600">Bien: {e.cierre.bien}</p> : null}
+                    {e.cierre?.mal ? <p className="text-xs text-slate-600">A mejorar: {e.cierre.mal}</p> : null}
                     {e.estado === 'programado' && e.respuestas && (e.respuestas.voy > 0 || e.respuestas.no_voy > 0) ? (
                       <p className="text-xs font-medium text-slate-600">
                         <span className="text-emerald-700">{e.respuestas.voy} van</span>

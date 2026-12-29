@@ -2,6 +2,7 @@ import { authFetch } from '../../../shared/utils/authFetch';
 import type {
   ActividadRecurrenteDiaSemana,
   AsistenciaEntrenamientoEstado,
+  AsistenciaEntrenamientoMotivoFalta,
   AsistenciaEntrenamientoRespuesta,
   EntrenamientoEstado,
   EntrenamientoTipo,
@@ -23,6 +24,8 @@ export type ConteoAsistencia = {
   justificado: number;
 };
 
+export type CierreEntrenamiento = { bien: string; mal: string };
+
 export type EntrenamientoResumen = {
   _id: string;
   equipo: string;
@@ -34,6 +37,10 @@ export type EntrenamientoResumen = {
   titulo: string;
   notas: string;
   asistencia: ConteoAsistencia;
+  /** El plan de la práctica, en orden. También sólo para el staff. */
+  ejercicios?: Array<{ ejercicio: string; minutos: number }>;
+  /** Balance de la práctica. Sólo llega si quien mira es del staff. */
+  cierre?: CierreEntrenamiento;
   /** Horario fijo del que salió, si se repite. */
   origenRecurrente?: string | null;
   modificado?: boolean;
@@ -48,6 +55,7 @@ export type FilaAsistencia = {
   estado: AsistenciaEntrenamientoEstado;
   minutosTarde: number;
   notas: string;
+  motivoFalta?: AsistenciaEntrenamientoMotivoFalta | null;
   respuesta?: AsistenciaEntrenamientoRespuesta;
   respuestaMotivo?: string;
 };
@@ -103,6 +111,7 @@ export const editarEntrenamiento = (
     titulo: string;
     notas: string;
     estado: EntrenamientoEstado;
+    ejercicios: Array<{ ejercicio: string; minutos: number }>;
   }>,
 ) => authFetch<EntrenamientoResumen>(`${BASE}/${id}`, { method: 'PUT', body: cambios });
 
@@ -121,10 +130,12 @@ export const guardarAsistencias = (
     estado: AsistenciaEntrenamientoEstado;
     minutosTarde?: number;
     notas?: string;
+    motivoFalta?: AsistenciaEntrenamientoMotivoFalta | null;
   }>,
+  cierre?: CierreEntrenamiento,
 ) => authFetch<{ ok: boolean; actualizadas: number }>(`${BASE}/${id}/asistencias`, {
   method: 'PUT',
-  body: { asistencias },
+  body: { asistencias, cierre },
 });
 
 export type DiaSemana = ActividadRecurrenteDiaSemana;

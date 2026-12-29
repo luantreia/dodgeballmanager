@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useEquipo } from '../providers/EquipoContext';
 
-export type PermisoEquipo = 'stats.capture' | 'stats.view_private' | 'lineup.manage' | 'trainings.manage' | 'team.*';
+export type PermisoEquipo = 'stats.capture' | 'stats.view_private' | 'players.view_private' | 'lineup.manage' | 'trainings.manage' | 'team.*';
 
 /** Qué puede hacer la persona en el equipo elegido. El backend valida igual: esto decide qué se muestra. */
 export const usePermisos = () => {

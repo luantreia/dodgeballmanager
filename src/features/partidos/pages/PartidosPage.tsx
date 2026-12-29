@@ -15,6 +15,8 @@ import { ModalPartidoAdmin, ModalSolicitudEditarPartido } from '../components';
 import { useToken } from '../../../app/providers/AuthContext';
 import { ModalCrearPartido } from '../components/modals/ModalCrearPartidoAmistoso';
 import ModalAlineacionPartido from '../components/modals/ModalAlineacionPartido';
+import ModalConvocatoria from '../components/modals/ModalConvocatoria';
+import SeccionFormaciones from '../../estrategia/components/SeccionFormaciones';
 import ModalInformacionPartido from '../components/modals/ModalInformacionPartido';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { AdjustmentsHorizontalIcon, Cog6ToothIcon, PlayIcon } from '@heroicons/react/24/outline';
@@ -29,12 +31,19 @@ const PartidosPage = () => {
   const { puede } = usePermisos();
   const manejaFormacion = puede('lineup.manage');
   const cargaStats = puede('stats.capture');
+  const esStaff = puede('players.view_private');
   const { addToast } = useToast();
   const [proximos, setProximos] = useState<Partido[]>([]);
   const [recientes, setRecientes] = useState<Partido[]>([]);
   const [pasadosSinCerrar, setPasadosSinCerrar] = useState<Partido[]>([]);
   const [searchParams] = useSearchParams();
-  const [pestana, setPestana] = useState<'agenda' | 'competencias'>(
+  // El aviso de una respuesta trae directo a la convocatoria de ese partido.
+  const convocatoriaEnLink = searchParams.get('convocatoria');
+  const [convocatoriaId, setConvocatoriaId] = useState<string | null>(convocatoriaEnLink);
+  useEffect(() => {
+    if (convocatoriaEnLink) setConvocatoriaId(convocatoriaEnLink);
+  }, [convocatoriaEnLink]);
+  const [pestana, setPestana] = useState<'agenda' | 'competencias' | 'formaciones'>(
     searchParams.get('pestana') === 'competencias' ? 'competencias' : 'agenda',
   );
   const [vista, setVista] = useState<'lista' | 'calendario'>('lista');
@@ -315,14 +324,19 @@ const PartidosPage = () => {
 
       // Quien no carga nada (ej. preparador físico) sólo mira los datos.
       if (!manejaFormacion && !cargaStats) {
+        const clase =
+          'min-h-[2.75rem] flex-1 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700 transition [touch-action:manipulation] hover:bg-slate-50 sm:flex-none';
         return (
-          <button
-            type="button"
-            onClick={() => handleAbrirInformacion(partido.id)}
-            className="min-h-[2.75rem] flex-1 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700 transition [touch-action:manipulation] hover:bg-slate-50 sm:flex-none"
-          >
-            Datos del partido
-          </button>
+          <>
+            <button type="button" onClick={() => handleAbrirInformacion(partido.id)} className={clase}>
+              Datos del partido
+            </button>
+            {esStaff && (
+              <button type="button" onClick={() => setConvocatoriaId(partido.id)} className={clase}>
+                Convocatoria
+              </button>
+            )}
+          </>
         );
       }
 
@@ -354,6 +368,10 @@ const PartidosPage = () => {
             ? { label: etiquetaGestionar, onSelect: () => handleSeleccionar(partido.id) }
             : { label: 'Alineación', onSelect: () => handleAbrirAlineacion(partido.id) },
         );
+      }
+
+      if (esStaff) {
+        secundarias.unshift({ label: 'Convocatoria', onSelect: () => setConvocatoriaId(partido.id) });
       }
 
       if (puedeReanudar) {
@@ -440,12 +458,19 @@ const PartidosPage = () => {
         aria-label="Secciones de partidos"
         variante="segmentado"
         fullWidth
-        items={[{ id: 'agenda', label: 'Agenda' }, { id: 'competencias', label: 'Competencias' }]}
+        items={[
+          { id: 'agenda', label: 'Agenda' },
+          { id: 'competencias', label: 'Competencias' },
+          ...(esStaff ? [{ id: 'formaciones' as const, label: 'Formaciones' }] : []),
+        ]}
         value={pestana}
         onChange={setPestana}
       />
 
       {pestana === 'competencias' && <SeccionCompetencias />}
+      {pestana === 'formaciones' && esStaff && (
+        <SeccionFormaciones key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={manejaFormacion} />
+      )}
 
       {pestana === 'agenda' && (
       <div className="space-y-4">
@@ -599,6 +624,16 @@ const PartidosPage = () => {
             void refreshPartidos();
           }}
           equipoId={equipoSeleccionado?.id}
+        />
+      ) : null}
+
+      {convocatoriaId && esStaff ? (
+        <ModalConvocatoria
+          key={convocatoriaId}
+          equipoId={equipoSeleccionado.id}
+          partidoId={convocatoriaId}
+          puedeEditar={manejaFormacion}
+          onClose={() => setConvocatoriaId(null)}
         />
       ) : null}
 

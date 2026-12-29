@@ -3,6 +3,7 @@ import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
 import { formatDateTime } from '../../../shared/utils/formatDate';
 import { useAvisoNuevoListener } from '../../notificaciones/context/AvisosContext';
+import { MOTIVOS_FALTA, type MotivoFalta } from '../services/seguimientoService';
 import {
   guardarAsistencias,
   obtenerEntrenamiento,
@@ -50,12 +51,14 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [sucio, setSucio] = useState(false);
+  const [cierre, setCierre] = useState({ bien: '', mal: '' });
 
   useEffect(() => {
     let cancelado = false;
     obtenerEntrenamiento(entrenamientoId)
       .then((data) => {
         if (cancelado) return;
+        setCierre({ bien: data.cierre?.bien ?? '', mal: data.cierre?.mal ?? '' });
         setDetalle(data);
         setFilas(data.asistencias);
       })
@@ -103,6 +106,11 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
     );
   }, []);
 
+  const marcarMotivo = (jugadorId: string, motivoFalta: MotivoFalta | null) => {
+    setSucio(true);
+    setFilas((prev) => prev.map((f) => (f.jugadorId === jugadorId ? { ...f, motivoFalta } : f)));
+  };
+
   /** Marcar a todos presentes y corregir las excepciones es mucho más rápido que al revés. */
   const marcarTodos = useCallback((estado: AsistenciaEntrenamientoEstado) => {
     setSucio(true);
@@ -125,7 +133,9 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
           estado: f.estado,
           minutosTarde: f.minutosTarde,
           notas: f.notas,
+          motivoFalta: f.estado === 'ausente' || f.estado === 'justificado' ? f.motivoFalta ?? null : null,
         })),
+        cierre,
       );
       setSucio(false);
       await Promise.resolve(onGuardado());
@@ -144,7 +154,7 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
     } finally {
       setGuardando(false);
     }
-  }, [entrenamientoId, filas, onGuardado, onClose, addToast]);
+  }, [entrenamientoId, filas, cierre, onGuardado, onClose, addToast]);
 
   return (
     <ModalBase
@@ -197,7 +207,7 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
 
           <ul className="divide-y divide-slate-100">
             {filas.map((fila) => (
-              <li key={fila.jugadorId} className="flex items-center gap-2 py-2">
+              <li key={fila.jugadorId} className="flex flex-wrap items-center gap-2 py-2">
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
                   {fila.jugador}
                   {fila.respuesta === 'voy' || fila.respuesta === 'no_voy' ? (
@@ -231,9 +241,41 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
                     );
                   })}
                 </div>
+                {(fila.estado === 'ausente' || fila.estado === 'justificado') && (
+                  <select
+                    aria-label={`Motivo de la falta de ${fila.jugador}`}
+                    value={fila.motivoFalta ?? ''}
+                    onChange={(e) => marcarMotivo(fila.jugadorId, (e.target.value || null) as MotivoFalta | null)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    <option value="">Motivo sin aclarar</option>
+                    {Object.entries(MOTIVOS_FALTA).map(([valor, label]) => (
+                      <option key={valor} value={valor}>{label}</option>
+                    ))}
+                  </select>
+                )}
               </li>
             ))}
           </ul>
+
+          <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+            {([['bien', '¿Qué salió bien?'], ['mal', '¿Qué hay que mejorar?']] as const).map(([clave, label]) => (
+              <label key={clave} className="text-xs font-medium text-slate-600">
+                {label}
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={cierre[clave]}
+                  onChange={(e) => {
+                    setSucio(true);
+                    setCierre((prev) => ({ ...prev, [clave]: e.target.value }));
+                  }}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900"
+                />
+              </label>
+            ))}
+            <p className="text-xs text-slate-500 sm:col-span-2">Los motivos y estas notas sólo los ve el staff.</p>
+          </div>
         </div>
       )}
     </ModalBase>

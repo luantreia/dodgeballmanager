@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
+import PlanSesion from '../../estrategia/components/PlanSesion';
 import { nombreDeTipo } from '../constantes';
 import { editarEntrenamiento, recordarEntrenamiento, type EntrenamientoResumen } from '../services/entrenamientoService';
 
@@ -73,6 +74,9 @@ const ModalSesion = ({ sesion: s, puedeEditar, onClose, onCambio, onAsistencia, 
             ))}
           </dl>
         )}
+
+        {/* `ejercicios` sólo llega si quien mira es del staff. */}
+        {s.ejercicios && s.estado !== 'cancelado' && <PlanSesion sesion={s} puedeEditar={puedeEditar} onCambio={onCambio} />}
 
         {puedeEditar && (confirmar ? (
           <div className="rounded-lg border border-rose-200 bg-rose-50 p-3">
