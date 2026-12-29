@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BellIcon } from '@heroicons/react/24/outline';
 import { useAvisos } from '../context/AvisosContext';
 import type { Aviso } from '../services/avisosService';
 import { usePendientesDelEquipo } from '../../../shared/features/solicitudes/hooks/usePendientesDelEquipo';
@@ -62,20 +63,13 @@ const CampanaAvisos = () => {
         aria-expanded={abierta}
         aria-haspopup="true"
         title={etiqueta}
-        className="relative flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition [touch-action:manipulation] hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+        className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors [touch-action:manipulation] hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:h-10 lg:w-14"
       >
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
-          />
-        </svg>
+        <BellIcon className="h-6 w-6" aria-hidden="true" />
         {noLeidas > 0 && (
           <span
             aria-hidden
-            className="absolute right-1 top-1 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-brand-600 px-1 text-2xs font-bold leading-4 text-white"
+            className="absolute right-[calc(50%-1.1rem)] top-0.5 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-brand-600 px-1 text-2xs font-bold leading-4 text-white"
           >
             {noLeidas > 99 ? '99+' : noLeidas}
           </span>

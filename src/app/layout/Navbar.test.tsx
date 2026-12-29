@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import MobileTabBar from './MobileTabBar';
+import Navbar from './Navbar';
 
 const mockLogout = jest.fn();
 const mockNavigate = jest.fn();
@@ -19,15 +19,21 @@ jest.mock('../../shared/features/solicitudes/hooks/usePendientesDelEquipo', () =
   usePendientesDelEquipo: () => mockPendientes,
 }));
 
+jest.mock('../../features/equipo/components/TeamSelector', () => () => null);
+jest.mock('../../features/notificaciones/components/CampanaAvisos', () => () => null);
+
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useNavigate: () => mockNavigate,
 }));
 
+// Hay dos «Más»: el de escritorio y el de la barra del celular (CSS muestra uno).
+const botonMas = () => screen.getAllByRole('button', { name: /Más/ })[1];
+
 const montar = (ruta = '/dashboard') =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
-      <MobileTabBar />
+      <Navbar />
     </MemoryRouter>,
   );
 
@@ -38,7 +44,7 @@ beforeEach(() => {
   mockNavigate.mockClear();
 });
 
-describe('MobileTabBar', () => {
+describe('Navbar', () => {
   it('muestra los cuatro destinos del día a día y el botón Más', () => {
     montar();
     const nav = screen.getByRole('navigation', { name: /navegación principal/i });
@@ -60,7 +66,7 @@ describe('MobileTabBar', () => {
 
   it('el panel Más abre el resto de las secciones y cierra al elegir una', () => {
     montar();
-    const mas = screen.getByRole('button', { name: /Más/ });
+    const mas = botonMas();
 
     expect(screen.queryByRole('link', { name: /Entrenamientos/ })).not.toBeInTheDocument();
 
@@ -76,14 +82,12 @@ describe('MobileTabBar', () => {
     mockPendientes = 3;
     montar();
 
-    // Un punto en la pestaña. Los pendientes ya no son un destino del menú —viven arriba del
-    // dashboard—, así que esta marca es lo único que avisa desde la barra que hay algo esperando.
-    expect(screen.getByLabelText('3 solicitudes pendientes')).toBeInTheDocument();
+    expect(within(botonMas()).getByText('3 pendientes')).toBeInTheDocument();
   });
 
   it('cerrar sesión desde el panel desloguea y manda al login', () => {
     montar();
-    fireEvent.click(screen.getByRole('button', { name: /Más/ }));
+    fireEvent.click(botonMas());
     fireEvent.click(screen.getByRole('button', { name: /Cerrar sesión/ }));
 
     expect(mockLogout).toHaveBeenCalled();

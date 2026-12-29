@@ -30,7 +30,7 @@ const IndicadorSinConexion = () => {
   return (
     <div
       role="status"
-      className="sticky top-0 z-40 bg-amber-500 px-4 py-2 text-center text-sm font-medium text-white"
+      className="sticky top-[var(--alto-header,0px)] z-30 bg-amber-500 px-4 py-2 text-center text-sm font-medium text-white"
     >
       Sin conexión. Vas a poder seguir mirando lo que ya está en pantalla, pero nada se guarda
       hasta que vuelva la señal.

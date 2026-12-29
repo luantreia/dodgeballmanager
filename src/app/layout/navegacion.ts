@@ -1,5 +1,5 @@
 import type { PermisoEquipo } from '../hooks/usePermisos';
-import { HomeIcon, ClipboardDocumentListIcon, ShieldCheckIcon, ChartBarIcon, BoltIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { HomeIcon, CalendarDaysIcon, ShieldCheckIcon, ChartBarIcon, BoltIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 
 /**
  * Destinos de la navegación del DT, compartidos por la barra superior (escritorio) y la inferior
@@ -10,7 +10,7 @@ type Destino = { to: string; label: string; Icon: typeof HomeIcon; permiso?: Per
 
 const PRINCIPALES: Destino[] = [
   { to: '/dashboard', label: 'Inicio', Icon: HomeIcon },
-  { to: '/partidos', label: 'Partidos', Icon: ClipboardDocumentListIcon },
+  { to: '/partidos', label: 'Partidos', Icon: CalendarDaysIcon },
   { to: '/equipo', label: 'Equipo', Icon: ShieldCheckIcon },
   { to: '/estadisticas', label: 'Stats', Icon: ChartBarIcon, permiso: 'stats.view_private' },
 ];
