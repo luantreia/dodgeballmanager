@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Safari en iPhone agranda la pantalla al tocar un campo con letra de menos de 16px. Va fuera de
+   las capas y con !important porque le tiene que ganar al `text-sm` de cada campo. */
+@media (max-width: 639px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light;

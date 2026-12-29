@@ -10,6 +10,16 @@ export const TIPOS: Array<{ valor: EntrenamientoTipo; label: string }> = [
 ];
 export const nombreDeTipo = (tipo: EntrenamientoTipo) => TIPOS.find((t) => t.valor === tipo)?.label ?? tipo;
 
+export const porcentaje = (valor: number | null) => (valor === null ? '—' : `${Math.round(valor * 100)}%`);
+
+/** Semáforo del porcentaje de asistencia. Un número suelto no dice si está bien o mal. */
+export const claseAsistencia = (valor: number | null): string => {
+  if (valor === null) return 'text-muted';
+  if (valor >= 0.85) return 'text-emerald-700';
+  if (valor >= 0.6) return 'text-amber-700';
+  return 'text-rose-700';
+};
+
 /** De lunes a domingo; `js` es el número de `Date.getDay()`. */
 export const DIAS: Array<{ valor: DiaSemana; corto: string; label: string; plural: string; js: number }> = [
   { valor: 'lunes', corto: 'Lun', label: 'Lunes', plural: 'Los lunes', js: 1 },

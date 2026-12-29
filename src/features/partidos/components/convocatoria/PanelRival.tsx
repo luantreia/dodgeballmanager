@@ -4,7 +4,7 @@ import { guardarNotasRival, type DatosConvocatoria, type NotasDelRival, type Par
 
 type Props = { equipoId: string; rival: DatosConvocatoria['rival']; puedeEditar: boolean };
 
-const campo = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
+const campo = 'mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
 const RESULTADO = { ganado: 'Ganó', perdido: 'Perdió', empate: 'Empató' };
 
 const Lista = ({ titulo, partidos }: { titulo: string; partidos: PartidoVisto[] }) => (

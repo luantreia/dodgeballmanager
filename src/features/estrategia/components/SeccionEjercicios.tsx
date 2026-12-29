@@ -6,7 +6,7 @@ import { guardarEjercicio, listarEjercicios, OBJETIVOS, type DatosEjercicio, typ
 type Props = { equipoId: string; puedeEditar: boolean };
 
 const NUEVO: DatosEjercicio = { nombre: '', objetivo: 'tiro', minutos: 10, descripcion: '', activo: true };
-const campo = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
+const campo = 'mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
 const BTN = 'min-h-[44px] rounded-lg px-4 text-sm font-semibold disabled:opacity-50';
 
 /** Biblioteca de ejercicios del equipo. Se usan al armar el plan de una sesión. */

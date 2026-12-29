@@ -19,18 +19,8 @@ import SeccionJugadores from '../components/SeccionJugadores';
 import SeccionEjercicios from '../../estrategia/components/SeccionEjercicios';
 import SeccionTests from '../components/SeccionTests';
 import SeccionCalendario from '../components/SeccionCalendario';
-import { nombreDeTipo } from '../constantes';
+import { claseAsistencia, nombreDeTipo, porcentaje } from '../constantes';
 import { Tabs, DataTable } from 'overtime-kit';
-
-const porcentaje = (valor: number | null) => (valor === null ? '—' : `${Math.round(valor * 100)}%`);
-
-/** Semáforo del porcentaje de asistencia. Un número suelto no dice si está bien o mal. */
-const claseAsistencia = (valor: number | null): string => {
-  if (valor === null) return 'text-muted';
-  if (valor >= 0.85) return 'text-emerald-700';
-  if (valor >= 0.6) return 'text-amber-700';
-  return 'text-rose-700';
-};
 
 /**
  * Entrenamientos y asistencia.
@@ -57,6 +47,8 @@ const EntrenamientosPage = () => {
    * del entrenamiento, no una sección aparte de la app. Además comparten el mismo plantel.
    */
   const [pestania, setPestania] = useState<'calendario' | 'sesiones' | 'jugadores' | 'ejercicios' | 'tests'>('calendario');
+  /** Los tests son otra forma de evaluar al jugador: para el staff viven adentro de Jugadores. */
+  const [vistaJugadores, setVistaJugadores] = useState<'fichas' | 'tests'>('fichas');
 
   const equipoId = equipoSeleccionado?.id;
 
@@ -136,9 +128,10 @@ const EntrenamientosPage = () => {
         items={[
           { id: 'calendario', label: 'Calendario' },
           { id: 'sesiones', label: 'Asistencia' },
-          ...(esStaff ? [{ id: 'jugadores' as const, label: 'Jugadores' }, { id: 'ejercicios' as const, label: 'Ejercicios' }] : []),
-          { id: 'tests', label: 'Tests' },
+          ...(esStaff ? [{ id: 'jugadores' as const, label: 'Jugadores' }, { id: 'ejercicios' as const, label: 'Ejercicios' }] : [{ id: 'tests' as const, label: 'Tests' }]),
         ]}
+        // En el celular se reparten el ancho para que entren todas sin deslizar.
+        className="[&>button]:min-h-[44px] [&>button]:flex-1 [&>button]:px-1 [&>button]:text-xs xs:[&>button]:text-sm sm:[&>button]:flex-none sm:[&>button]:px-4"
         value={pestania}
         onChange={setPestania}
       />
@@ -155,7 +148,22 @@ const EntrenamientosPage = () => {
           onEliminar={setAEliminar}
         />
       ) : pestania === 'jugadores' && esStaff ? (
-        <SeccionJugadores key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
+        <div className="space-y-4">
+          <Tabs
+            aria-label="Qué ver de los jugadores"
+            variante="segmentado"
+            fullWidth
+            items={[{ id: 'fichas', label: 'Fichas' }, { id: 'tests', label: 'Tests físicos' }]}
+            value={vistaJugadores}
+            onChange={setVistaJugadores}
+            className="sm:max-w-sm [&>button]:min-h-[44px]"
+          />
+          {vistaJugadores === 'fichas' ? (
+            <SeccionJugadores key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
+          ) : (
+            <SeccionTests equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
+          )}
+        </div>
       ) : pestania === 'ejercicios' && esStaff ? (
         <SeccionEjercicios key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={puedeEditar} />
       ) : pestania === 'tests' ? (
@@ -251,7 +259,7 @@ const EntrenamientosPage = () => {
                   <button
                     type="button"
                     onClick={() => setAbierto(e._id)}
-                    className="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-700 [touch-action:manipulation]"
+                    className="min-h-[44px] shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-700 [touch-action:manipulation]"
                   >
                     {e.estado === 'programado' ? 'Tomar asistencia' : 'Ver / editar'}
                   </button>
@@ -275,7 +283,7 @@ const EntrenamientosPage = () => {
                           });
                         }
                       }}
-                      className="shrink-0 rounded-lg border border-brand-200 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 [touch-action:manipulation]"
+                      className="min-h-[44px] shrink-0 rounded-lg border border-brand-200 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 [touch-action:manipulation]"
                     >
                       Recordar
                     </button>
@@ -285,7 +293,7 @@ const EntrenamientosPage = () => {
                     type="button"
                     onClick={() => setAEliminar(e)}
                     aria-label="Eliminar entrenamiento"
-                    className="shrink-0 rounded-lg px-2 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
+                    className="min-h-[44px] shrink-0 rounded-lg px-2 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                   >
                     Eliminar
                   </button>

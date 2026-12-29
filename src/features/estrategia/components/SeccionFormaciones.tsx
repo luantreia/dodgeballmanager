@@ -9,7 +9,7 @@ type Props = { equipoId: string; puedeEditar: boolean };
 
 const EN_CANCHA = 6;
 const BTN = 'min-h-[44px] rounded-lg px-4 text-sm font-semibold disabled:opacity-50';
-const campo = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
+const campo = 'mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
 
 /** Grupos de seis con nombre y cómo les fue juntos. */
 const SeccionFormaciones = ({ equipoId, puedeEditar }: Props) => {

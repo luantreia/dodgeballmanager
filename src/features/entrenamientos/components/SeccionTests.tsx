@@ -254,7 +254,7 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
                 <button
                   type="button"
                   onClick={() => setAArchivar(t)}
-                  className="shrink-0 rounded px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                  className="min-h-[44px] shrink-0 rounded px-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
                 >
                   Quitar
                 </button>
@@ -273,7 +273,7 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
                   type="button"
                   onClick={() => void agregarTipo(s)}
                   title={s.descripcion}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-brand-300 hover:text-brand-700 [touch-action:manipulation]"
+                  className="min-h-[44px] rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-brand-300 hover:text-brand-700 [touch-action:manipulation]"
                 >
                   + {s.nombre}
                 </button>
@@ -295,19 +295,19 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
             value={nuevoNombre}
             onChange={(e) => setNuevoNombre(e.target.value)}
             placeholder="Nombre del test"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+            className="min-h-[44px] rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
           />
           <input
             type="text"
             value={nuevaUnidad}
             onChange={(e) => setNuevaUnidad(e.target.value)}
             placeholder="Unidad (s, cm…)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
           <select
             value={nuevaDireccion}
             onChange={(e) => setNuevaDireccion(e.target.value as TipoTestMejorEs)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] rounded-lg border border-slate-300 px-3 py-2 text-sm"
           >
             <option value="mayor">Más alto es mejor</option>
             <option value="menor">Más bajo es mejor</option>
@@ -316,7 +316,7 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
           <button
             type="submit"
             disabled={!nuevoNombre.trim()}
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50 sm:col-span-4"
+            className="min-h-[44px] rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50 sm:col-span-4"
           >
             Agregar test
           </button>
@@ -341,7 +341,7 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
               <select
                 value={tipoElegido}
                 onChange={(e) => setTipoElegido(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
                 {tipos.map((t) => (
                   <option key={t._id} value={t._id}>
@@ -357,7 +357,7 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
                 type="date"
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </label>
           </div>
@@ -394,7 +394,7 @@ const SeccionTests = ({ equipoId, puedeEditar }: Props) => {
                   type="button"
                   onClick={() => void guardar()}
                   disabled={guardando}
-                  className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                  className="min-h-[44px] rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
                 >
                   {guardando ? 'Guardando…' : 'Guardar mediciones'}
                 </button>

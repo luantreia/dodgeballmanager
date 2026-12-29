@@ -184,6 +184,7 @@ const ModalConvocatoria = ({ equipoId, partidoId, puedeEditar, onClose }: Props)
             items={[{ id: 'lista', label: 'Lista' }, { id: 'rival', label: 'Rival' }]}
             value={pestana}
             onChange={setPestana}
+            className="[&>button]:min-h-[44px]"
           />
 
           {pestana === 'rival' ? (
@@ -235,7 +236,7 @@ const ModalConvocatoria = ({ equipoId, partidoId, puedeEditar, onClose }: Props)
                       const respuesta = fila?.lugar === 'convocado' ? fila.respuesta : 'sin_respuesta';
                       return (
                         <li key={id} className="flex flex-wrap items-center gap-2 py-2">
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 [@media(max-width:359px)]:basis-full">
                             <p className="text-sm font-medium text-slate-900">{nombre(id)}</p>
                             {senales(id)}
                             {fila?.motivo ? <p className="text-xs text-slate-600">Motivo: {fila.motivo}</p> : null}
@@ -280,8 +281,8 @@ const ModalConvocatoria = ({ equipoId, partidoId, puedeEditar, onClose }: Props)
                   <p className="mb-1 text-xs text-slate-500">Opcional y en orden. Ellos no se enteran hasta que los convoques.</p>
                   <ol className="divide-y divide-slate-100">
                     {espera.map((id, i) => (
-                      <li key={id} className="flex items-center gap-2 py-2">
-                        <div className="min-w-0 flex-1">
+                      <li key={id} className="flex flex-wrap items-center gap-2 py-2">
+                        <div className="min-w-0 flex-1 [@media(max-width:359px)]:basis-full">
                           <p className="text-sm font-medium text-slate-900">{i + 1}. {nombre(id)}</p>
                           {senales(id)}
                         </div>
@@ -303,7 +304,7 @@ const ModalConvocatoria = ({ equipoId, partidoId, puedeEditar, onClose }: Props)
                   <ul className="divide-y divide-slate-100">
                     {libres.map((j) => (
                       <li key={j.jugadorId} className="flex flex-wrap items-center gap-2 py-2">
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 [@media(max-width:359px)]:basis-full">
                           <p className="text-sm font-medium text-slate-900">{j.jugador}</p>
                           {senales(j.jugadorId)}
                         </div>

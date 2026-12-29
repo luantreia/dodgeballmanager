@@ -175,7 +175,7 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
             type="button"
             onClick={() => void guardar()}
             disabled={guardando || filas.length === 0}
-            className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+            className="min-h-[44px] rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
           >
             {guardando ? 'Guardando…' : 'Guardar asistencia'}
           </button>
@@ -198,7 +198,7 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
                 key={e.valor}
                 type="button"
                 onClick={() => marcarTodos(e.valor)}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-slate-300 [touch-action:manipulation]"
+                className="min-h-[44px] rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-slate-300 [touch-action:manipulation]"
               >
                 {ETIQUETAS[e.valor]}
               </button>
@@ -208,19 +208,19 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
           <ul className="divide-y divide-slate-100">
             {filas.map((fila) => (
               <li key={fila.jugadorId} className="flex flex-wrap items-center gap-2 py-2">
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
-                  {fila.jugador}
+                <div className="min-w-0 flex-1 text-sm font-medium text-slate-900 [@media(max-width:359px)]:basis-full">
+                  <span className="block break-words">{fila.jugador}</span>
                   {fila.respuesta === 'voy' || fila.respuesta === 'no_voy' ? (
                     <span
-                      className={`ml-2 rounded-full px-1.5 py-0.5 text-2xs font-semibold ${
+                      className={`inline-block rounded-full px-1.5 py-0.5 text-2xs font-semibold ${
                         fila.respuesta === 'voy' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
                       }`}
-                      title={fila.respuestaMotivo || undefined}
                     >
                       {fila.respuesta === 'voy' ? 'Dijo que va' : 'Avisó que no va'}
                     </span>
                   ) : null}
-                </span>
+                  {fila.respuestaMotivo ? <span className="block text-xs font-normal text-slate-600">{fila.respuestaMotivo}</span> : null}
+                </div>
                 <div className="flex shrink-0 gap-1" role="group" aria-label={`Asistencia de ${fila.jugador}`}>
                   {ESTADOS.map((e) => {
                     const activo = fila.estado === e.valor;
@@ -246,7 +246,7 @@ const ModalAsistencia = ({ entrenamientoId, onClose, onGuardado }: Props) => {
                     aria-label={`Motivo de la falta de ${fila.jugador}`}
                     value={fila.motivoFalta ?? ''}
                     onChange={(e) => marcarMotivo(fila.jugadorId, (e.target.value || null) as MotivoFalta | null)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   >
                     <option value="">Motivo sin aclarar</option>
                     {Object.entries(MOTIVOS_FALTA).map(([valor, label]) => (

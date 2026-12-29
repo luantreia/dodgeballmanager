@@ -27,8 +27,8 @@ type Props = {
 
 const CLAVES = Object.keys(FUNDAMENTOS) as Fundamento[];
 const SIN_PUNTAJES: Puntajes = { tiro: null, atrape: null, bloqueo: null, esquive: null, lectura: null };
-const boton = 'rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50';
-const campo = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+const boton = 'min-h-[44px] rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50';
+const campo = 'min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 
 /** Cada bloque se guarda por separado: anotar una molestia no obliga a evaluar. */
 const ModalFichaJugador = ({ equipoId, jugador, puedeEditar, onClose, onGuardado }: Props) => {
@@ -123,7 +123,7 @@ const ModalFichaJugador = ({ equipoId, jugador, puedeEditar, onClose, onGuardado
                       type="button"
                       aria-pressed={activa}
                       onClick={() => setEtiquetas((prev) => (activa ? prev.filter((x) => x !== e) : [...prev, e]))}
-                      className={`min-h-[36px] rounded-full border px-3 text-xs font-medium ${
+                      className={`min-h-[44px] rounded-full border px-3 text-xs font-medium ${
                         activa ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 text-slate-700'
                       }`}
                     >
@@ -146,11 +146,11 @@ const ModalFichaJugador = ({ equipoId, jugador, puedeEditar, onClose, onGuardado
                 max={hoy}
                 value={fecha}
                 onChange={(e) => elegirFecha(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="min-h-[44px] rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
               {CLAVES.map((f) => (
-                <div key={f} role="group" aria-label={FUNDAMENTOS[f]} className="flex items-center gap-1">
-                  <span className="min-w-0 flex-1 text-sm text-slate-700">{FUNDAMENTOS[f]}</span>
+                <div key={f} role="group" aria-label={FUNDAMENTOS[f]} className="flex flex-wrap items-center gap-1">
+                  <span className="min-w-0 flex-1 text-sm text-slate-700 [@media(max-width:359px)]:basis-full">{FUNDAMENTOS[f]}</span>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n}

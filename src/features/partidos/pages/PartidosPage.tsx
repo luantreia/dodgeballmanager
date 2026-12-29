@@ -465,6 +465,7 @@ const PartidosPage = () => {
         ]}
         value={pestana}
         onChange={setPestana}
+        className="[&>button]:min-h-[44px] [&>button]:px-1 [&>button]:text-xs xs:[&>button]:text-sm sm:[&>button]:px-4"
       />
 
       {pestana === 'competencias' && <SeccionCompetencias />}
