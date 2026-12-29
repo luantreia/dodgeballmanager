@@ -685,7 +685,7 @@ const PartidosPage = () => {
 
       {pestana === 'agenda' && vista === 'lista' && (
       <>
-      <section className="grid gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           {/* El conteo reemplaza a la etiqueta «En agenda», que repetía el título con otras
               palabras y no decía nada que no se viera. */}
