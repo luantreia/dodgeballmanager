@@ -5,6 +5,7 @@ import SeccionSedes from '../components/SeccionSedes';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { usePermisos } from '../../../app/hooks/usePermisos';
 import GestionStaff from '../../../shared/features/staff/GestionStaff';
+import GestionAfiliaciones from '../../../shared/features/afiliaciones/GestionAfiliaciones';
 import { actualizarEquipo, getEquipo } from '../services/equipoService';
 import type { Equipo } from '../../../shared/utils/types/types';
 import { useToast } from '../../../shared/components/Toast/ToastProvider';
@@ -144,7 +145,7 @@ const EquipoPage = () => {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-slate-900">Equipo</h1>
-        <p className="mt-1 text-sm text-slate-500">{esAdmin ? 'Tu plantel, tu staff y los datos del club.' : 'El plantel del equipo.'}</p>
+        <p className="mt-1 text-sm text-slate-500">{esAdmin ? 'Tu plantel, tu staff, y en Datos la información y las afiliaciones.' : 'El plantel del equipo.'}</p>
       </header>
 
       {detalleEquipo ? <EquipoCard equipo={detalleEquipo} /> : null}
@@ -157,6 +158,10 @@ const EquipoPage = () => {
       {pestana === 'plantel' && <SeccionPlantel />}
 
       {pestana === 'sedes' && <SeccionSedes equipoId={equipoSeleccionado.id} equipoNombre={equipoSeleccionado.nombre} />}
+
+      {pestana === 'datos' && (
+        <GestionAfiliaciones tipo="equipo" entidadId={equipoSeleccionado.id} entidadNombre={equipoSeleccionado.nombre} />
+      )}
 
       {pestana === 'datos' && (
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">

@@ -13,6 +13,8 @@ import { formatNumber } from '../../../shared/utils/formatNumber';
 import { getSolicitudesEdicion } from '../../../shared/features/solicitudes';
 import PanelPendientes from '../../../shared/features/notificaciones/components/PanelPendientes';
 import ResultadosPorConfirmar from '../../partidos/components/ResultadosPorConfirmar';
+import PedidosAfiliacion from '../../../shared/features/afiliaciones/PedidosAfiliacion';
+import LigasPorEmpezar from '../components/LigasPorEmpezar';
 import PrimerosPasos from '../components/PrimerosPasos';
 import { getResumenOficialEquipo, type ResumenOficialEquipo } from '../../estadisticas/services/estadisticasService';
 
@@ -177,6 +179,10 @@ const DashboardPage = () => {
       ) : null}
 
       {puede('lineup.manage') ? <ResultadosPorConfirmar equipoId={equipoSeleccionado.id} /> : null}
+
+      {esAdmin ? <PedidosAfiliacion tipo="equipo" entidadId={equipoSeleccionado.id} /> : null}
+
+      {esAdmin ? <LigasPorEmpezar equipoId={equipoSeleccionado.id} /> : null}
 
       {esAdmin ? <PrimerosPasos equipoId={equipoSeleccionado.id} verificado={!!equipoSeleccionado.verificado} /> : null}
 

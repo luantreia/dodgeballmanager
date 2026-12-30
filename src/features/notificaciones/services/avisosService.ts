@@ -16,7 +16,7 @@ export type Aviso = {
   /** Ruta relativa de la app destino. */
   link: string;
   /** 'dt' abre esta app; 'manager' es el panel del jugador. */
-  app: 'manager' | 'dt';
+  app: 'manager' | 'dt' | 'organizaciones';
   entidad: string | null;
   entidadId: string | null;
   leida: boolean;
