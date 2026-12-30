@@ -4,6 +4,9 @@ import { authFetch } from '../../utils/authFetch';
 export type TipoEntidad = 'equipo' | 'organizacion';
 export type Lado = 'afiliado' | 'organizacion';
 
+/** true = no se muestra. */
+export type Oculta = { actividades: boolean; sedes: boolean };
+
 export type Afiliacion = {
   _id: string;
   /** El lugar que ocupa quien mira: la que recibe afiliados, o quien se afilia. */
@@ -11,6 +14,9 @@ export type Afiliacion = {
   otro: { _id: string; nombre: string; imagen: string | null; tipo: TipoEntidad };
   desde: string;
   vence: string;
+  /** Lo que ocultó quien mira y lo que ocultó el otro: alcanza con uno para que no se vea. */
+  oculta?: Oculta;
+  ocultaElOtro?: Oculta;
 };
 export type Afiliaciones = { recibidas: Afiliacion[]; enviadas: Afiliacion[]; activas: Afiliacion[] };
 
@@ -23,6 +29,9 @@ export const responderAfiliacion = (id: string, acepta: boolean) =>
 /** Retira un pedido propio o corta una afiliación activa. */
 export const terminarAfiliacion = (a: Afiliacion) =>
   authFetch(`/afiliaciones/${a._id}/fin`, { method: 'POST', body: { lado: a.lado } });
+
+export const guardarVisibilidad = (a: Afiliacion, oculta: Oculta) =>
+  authFetch(`/afiliaciones/${a._id}/visibilidad`, { method: 'PUT', body: { lado: a.lado, oculta } });
 
 export type Opcion = { _id: string; nombre: string; tipo: TipoEntidad };
 

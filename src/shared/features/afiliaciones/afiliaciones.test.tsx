@@ -63,3 +63,22 @@ test('en Inicio aparece sólo si hay pedidos, y se acepta ahí mismo', async () 
   await waitFor(() => expect(screen.queryByText('Un pedido de afiliación')).toBeNull());
   expect(pedidos()).toEqual([['/afiliaciones/a1/respuesta', { acepta: true }]]);
 });
+
+test('elige qué se muestra, y avisa si el otro lado lo ocultó', async () => {
+  const no = { actividades: false, sedes: false };
+  datos.activas = [
+    { ...item('a1', 'organizacion', 'Club', 'organizacion'), oculta: no, ocultaElOtro: { ...no, sedes: true } },
+    { ...item('a2', 'organizacion', 'Osos', 'equipo'), oculta: no, ocultaElOtro: no },
+  ];
+  const { container } = render(<GestionAfiliaciones tipo="organizacion" entidadId="o1" entidadNombre="Asociación" />);
+  // Un equipo sólo aporta sedes.
+  expect((await screen.findByRole('button', { name: /muestra con Osos/ })).textContent).toContain('Se ven sus sedes.');
+  const boton = screen.getByRole('button', { name: /muestra con Club/ });
+  expect(boton.textContent).toContain('Se ven sus actividades.');
+  fireEvent.click(boton);
+  expect(screen.getByText(/Club eligió no mostrarlas/)).toBeTruthy();
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Actividades públicas' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+  await waitFor(() => expect(pedidos()).toEqual([['/afiliaciones/a1/visibilidad', { lado: 'organizacion', oculta: { actividades: true, sedes: false } }]]));
+});

@@ -3,7 +3,9 @@ import ModalBase from '../../components/ModalBase/ModalBase';
 import ConfirmModal from '../../components/ConfirmModal/ConfirmModal';
 import { useToast } from '../../components/Toast/ToastProvider';
 import { FilasPedidos } from './PedidosAfiliacion';
+import QueSeMuestra, { resumenVisible } from './QueSeMuestra';
 import {
+  guardarVisibilidad,
   listarAfiliaciones,
   opcionesPara,
   pedirAfiliacion,
@@ -80,12 +82,15 @@ function Elegir({ lado, excluir, enviando, onElegir }: { lado: Lado; excluir: Se
   );
 }
 
-function Lista({ titulo, items, detalle, accion, onAccion }: {
+function Lista({ titulo, items, detalle, accion, onAccion, visible, onVisible }: {
   titulo: string;
   items: Afiliacion[];
   detalle: (a: Afiliacion) => string;
   accion: string;
   onAccion: (a: Afiliacion) => void;
+  /** Qué se ve en las páginas públicas; al tocarlo se cambia. */
+  visible?: (a: Afiliacion) => string;
+  onVisible?: (a: Afiliacion) => void;
 }) {
   if (!items.length) return null;
   return (
@@ -97,6 +102,11 @@ function Lista({ titulo, items, detalle, accion, onAccion }: {
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-slate-900">{a.otro.nombre}</p>
               <p className="text-xs text-slate-600">{detalle(a)}</p>
+              {visible && onVisible ? (
+                <button type="button" onClick={() => onVisible(a)} className="min-h-[44px] text-left text-xs text-slate-600">
+                  {visible(a)}. <span className="font-semibold text-brand-700 underline">Cambiar<span className="sr-only"> qué se muestra con {a.otro.nombre}</span></span>
+                </button>
+              ) : null}
             </div>
             <button type="button" className={BTN_QUITAR} aria-label={`${accion}: ${a.otro.nombre}`} onClick={() => onAccion(a)}>{accion}</button>
           </li>
@@ -116,6 +126,7 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
   const [eligiendo, setEligiendo] = useState<Lado | null>(null);
   const [cortando, setCortando] = useState<Afiliacion | null>(null);
+  const [viendo, setViendo] = useState<Afiliacion | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -136,6 +147,7 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
     try {
       addToast({ type: 'success', title: listo(await accion()) });
       setEligiendo(null);
+      setViendo(null);
     } catch (e) {
       addToast({ type: 'error', title: 'No se pudo', message: (e as Error)?.message || 'Probá de nuevo.' });
     } finally {
@@ -151,6 +163,7 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
 
   const afiliados = datos.activas.filter((a) => a.lado === 'organizacion');
   const afiliadaA = datos.activas.filter((a) => a.lado === 'afiliado');
+  const visible = (a: Afiliacion) => resumenVisible(tipo, a);
   const excluir = new Set([entidadId, ...Object.values(datos).flat().map((a) => a.otro._id)]);
   const desde = (a: Afiliacion) => `${a.lado === 'organizacion' ? `${a.otro.tipo === 'equipo' ? 'Equipo' : 'Organización'} · ` : ''}Desde el ${fecha(a.desde)}`;
 
@@ -184,8 +197,8 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
               <FilasPedidos pedidos={datos.recibidas} onRespondido={() => void cargar()} />
             </div>
           ) : null}
-          <Lista titulo={tipo === 'equipo' ? 'Afiliado a' : 'Afiliada a'} items={afiliadaA} detalle={desde} accion="Cortar" onAccion={setCortando} />
-          <Lista titulo={`Afiliados (${afiliados.length})`} items={afiliados} detalle={desde} accion="Cortar" onAccion={setCortando} />
+          <Lista titulo={tipo === 'equipo' ? 'Afiliado a' : 'Afiliada a'} items={afiliadaA} detalle={desde} accion="Cortar" onAccion={setCortando} visible={visible} onVisible={setViendo} />
+          <Lista titulo={`Afiliados (${afiliados.length})`} items={afiliados} detalle={desde} accion="Cortar" onAccion={setCortando} visible={visible} onVisible={setViendo} />
           <Lista
             titulo="Sin responder"
             items={datos.enviadas}
@@ -201,6 +214,16 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
         <ModalBase isOpen onClose={() => setEligiendo(null)} title={eligiendo === 'organizacion' ? 'Invitar a afiliarse' : 'Afiliarse a una organización'} size="md" bodyClassName="p-4 sm:p-5">
           <Elegir lado={eligiendo} excluir={excluir} enviando={enviando} onElegir={(o) => void pedir(o)} />
         </ModalBase>
+      ) : null}
+
+      {viendo ? (
+        <QueSeMuestra
+          tipo={tipo}
+          afiliacion={viendo}
+          guardando={enviando}
+          onGuardar={(o) => void hacer(() => guardarVisibilidad(viendo, o), () => 'Guardado')}
+          onCerrar={() => setViendo(null)}
+        />
       ) : null}
 
       <ConfirmModal
