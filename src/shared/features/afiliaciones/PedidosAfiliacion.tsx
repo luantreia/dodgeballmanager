@@ -28,7 +28,7 @@ export function FilasPedidos({ pedidos, onRespondido }: { pedidos: Afiliacion[];
         <li key={a._id} className="space-y-2 py-3">
           <p className="break-words text-sm text-slate-800">
             {a.lado === 'organizacion'
-              ? <><strong>{a.otro.nombre}</strong> quiere afiliarse.{a.otro.tipo === 'equipo' ? ' Si lo aceptás, entra directo a tus próximas ligas cuando lo elijas.' : ''}</>
+              ? <><strong>{a.otro.nombre}</strong> quiere afiliarse.{a.otro.tipo === 'equipo' ? ' Si lo aceptás, entra directo a tus próximas ligas cuando lo elijas.' : ''}{a.avala ? ' Es una organización nueva: si la aceptás, pasa a figurar como reconocida. Aceptala sólo si la conocés.' : ''}</>
               : <><strong>{a.otro.nombre}</strong> te invita a afiliarte. Cuando te sume a una liga entrás directo, y podés bajarte hasta que empiece.</>}
           </p>
           <div className="flex flex-wrap gap-2">

@@ -12,6 +12,8 @@ export type Afiliacion = {
   /** El lugar que ocupa quien mira: la que recibe afiliados, o quien se afilia. */
   lado: Lado;
   otro: { _id: string; nombre: string; imagen: string | null; tipo: TipoEntidad };
+  /** Es nueva y aceptarla la hace pasar a reconocida. */
+  avala?: boolean;
   desde: string;
   vence: string;
   /** Lo que ocultó quien mira y lo que ocultó el otro: alcanza con uno para que no se vea. */
