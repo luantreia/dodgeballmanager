@@ -38,7 +38,8 @@ export const nombreDeRol = (tipo: TipoStaff, rol: string) =>
 
 export type Persona = { id: string; nombre: string; email: string };
 export type Competencia = { _id: string; nombre: string };
-export type Miembro = Persona & { ref: string; roles: string[]; competencias: Competencia[] };
+/** `inicios`: desde cuándo está en cada rol (AAAA-MM-DD). Sólo equipos: es lo que sale en su ficha pública. */
+export type Miembro = Persona & { ref: string; roles: string[]; competencias: Competencia[]; inicios?: Record<string, string> };
 export type Invitacion = {
   _id: string;
   admin: boolean;
@@ -47,7 +48,7 @@ export type Invitacion = {
   nota: string;
   expiresAt: string;
 };
-export type Acceso = { admin: boolean; roles: string[]; competencias: string[] };
+export type Acceso = { admin: boolean; roles: string[]; competencias: string[]; inicios?: Record<string, string> };
 
 const base = (tipo: TipoStaff, id: string) => `/${tipo === 'equipo' ? 'equipos' : 'organizaciones'}/${id}`;
 
@@ -69,6 +70,7 @@ type MiembroBackend = {
   rol: string;
   roles?: string[];
   estado: string;
+  inicios?: Record<string, string>;
   competencias?: Competencia[];
 };
 
@@ -84,23 +86,40 @@ export async function listarMiembros(tipo: TipoStaff, id: string): Promise<Miemb
         ref: tipo === 'equipo' ? persona.id : m._id,
         roles: m.roles?.length ? m.roles : [m.rol],
         competencias: m.competencias || [],
+        ...(tipo === 'equipo' ? { inicios: Object.fromEntries(Object.entries(m.inicios ?? {}).map(([rol, f]) => [rol, f.slice(0, 10)])) } : {}),
       };
     });
 }
 
+/** Las fechas que se tocaron, de los roles elegidos. Las demás quedan como están. */
+const iniciosTocados = (miembro: Miembro, { roles, inicios = {} }: Acceso) =>
+  Object.fromEntries(Object.entries(inicios).filter(([rol, f]) => f && roles.includes(rol) && f !== miembro.inicios?.[rol]));
+
 export const guardarRoles = (tipo: TipoStaff, id: string, miembro: Miembro, acceso: Acceso) =>
   authFetch(`${base(tipo, id)}/miembros/${miembro.ref}`, {
     method: 'PUT',
-    body: tipo === 'equipo' ? { roles: acceso.roles } : { roles: acceso.roles, competencias: acceso.competencias },
+    body: tipo === 'equipo' ? { roles: acceso.roles, inicios: iniciosTocados(miembro, acceso) } : { roles: acceso.roles, competencias: acceso.competencias },
   });
 
 export const quitarMiembro = (tipo: TipoStaff, id: string, ref: string) =>
   authFetch(`${base(tipo, id)}/miembros/${ref}`, { method: 'DELETE' });
 
-/** Como admin ya puede todo: deja de figurar con roles. */
+/** Lo que hace en el equipo alguien que ya es admin (por ejemplo, dirigirlo). No le cambia los permisos. */
+export async function guardarFuncion(equipoId: string, miembro: Miembro, acceso: Acceso) {
+  if (miembro.roles.length) {
+    return acceso.roles.length ? guardarRoles('equipo', equipoId, miembro, acceso) : quitarMiembro('equipo', equipoId, miembro.ref);
+  }
+  if (!acceso.roles.length) return undefined;
+  return authFetch(`${base('equipo', equipoId)}/miembros`, {
+    method: 'POST',
+    body: { usuarioId: miembro.id, roles: acceso.roles, inicios: iniciosTocados(miembro, acceso) },
+  });
+}
+
+/** En una organización deja de figurar con roles. En un equipo los conserva: sigue siendo el DT. */
 export async function hacerAdmin(tipo: TipoStaff, id: string, miembro: Miembro) {
   await authFetch(`${base(tipo, id)}/administradores`, { method: 'POST', body: { adminUid: miembro.id } });
-  await quitarMiembro(tipo, id, miembro.ref);
+  if (tipo === 'organizacion') await quitarMiembro(tipo, id, miembro.ref);
 }
 
 export const quitarAdmin = (tipo: TipoStaff, id: string, uid: string) =>

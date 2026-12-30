@@ -6,6 +6,7 @@ import {
   ROLES_STAFF,
   anularInvitacion,
   crearInvitacion,
+  guardarFuncion,
   guardarRoles,
   hacerAdmin,
   listarAdmins,
@@ -35,13 +36,15 @@ const BTN_PRI = 'min-h-[40px] rounded-lg bg-brand-600 px-4 py-2 text-sm font-sem
 const BTN_SEC = 'min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50';
 const BTN_QUITAR = 'min-h-[40px] rounded-lg px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-50';
 
+/** Hoy en la zona de quien mira, como lo pide un campo de fecha. */
+const hoy = () => new Date().toLocaleDateString('en-CA');
 const mensajeDe = (e: unknown, porDefecto: string) => (e as Error)?.message || porDefecto;
 const incompleto = (a: Acceso) => !a.admin && (!a.roles.length || (a.roles.includes('organizador') && !a.competencias.length));
 
 const Etiquetas = ({ tipo, admin, roles, competencias }: { tipo: TipoStaff; admin?: boolean; roles: string[]; competencias: Competencia[] }) => (
   <div className="flex flex-wrap items-center gap-1.5">
-    {(admin ? ['Admin'] : roles.map((r) => nombreDeRol(tipo, r))).map((texto) => (
-      <span key={texto} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${admin ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-700'}`}>
+    {[...(admin ? ['Admin'] : []), ...roles.map((r) => nombreDeRol(tipo, r))].map((texto) => (
+      <span key={texto} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${texto === 'Admin' ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-700'}`}>
         {texto}
       </span>
     ))}
@@ -57,13 +60,15 @@ const Quien = ({ persona }: { persona: Persona }) => (
 );
 
 /** Las casillas de roles, iguales para invitar y para cambiar los de alguien. */
-const ElegirAcceso = ({ tipo, valor, onChange, competencias, anteriores = [] }: {
+const ElegirAcceso = ({ tipo, valor, onChange, competencias, anteriores = [], soloFuncion = false }: {
   tipo: TipoStaff;
   valor: Acceso;
   onChange: (a: Acceso) => void;
   competencias: Competencia[];
   /** Roles que ya no se ofrecen pero esta persona tiene. */
   anteriores?: string[];
+  /** Para un admin: ya tiene todos los permisos, sólo se elige qué hace. */
+  soloFuncion?: boolean;
 }) => {
   const alternar = (lista: string[], v: string) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
   const opciones = [...ROLES_STAFF[tipo], ...anteriores.map((r) => ({ value: r, label: nombreDeRol(tipo, r), ayuda: 'Rol anterior' }))];
@@ -71,9 +76,10 @@ const ElegirAcceso = ({ tipo, valor, onChange, competencias, anteriores = [] }: 
   return (
     <div className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-sm font-medium text-slate-700">¿Qué va a hacer? Podés elegir más de uno.</legend>
+        <legend className="mb-1 text-sm font-medium text-slate-700">{soloFuncion ? '¿Qué hace en el equipo? Es para que figure en su ficha: los permisos no cambian.' : '¿Qué va a hacer? Podés elegir más de uno.'}</legend>
         {opciones.map((r) => (
-          <label key={r.value} className={`${fila} ${valor.admin ? 'opacity-50' : ''}`}>
+          <div key={r.value} className="space-y-1">
+          <label className={`${fila} ${valor.admin ? 'opacity-50' : ''}`}>
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4"
@@ -86,8 +92,22 @@ const ElegirAcceso = ({ tipo, valor, onChange, competencias, anteriores = [] }: 
               <span className="block text-xs text-slate-500">{r.ayuda}</span>
             </span>
           </label>
+          {valor.inicios && !valor.admin && valor.roles.includes(r.value) && ROLES_STAFF[tipo].some((o) => o.value === r.value) && (
+            <label className="flex items-center justify-between gap-3 px-3 text-sm text-slate-700">
+              <span>Desde cuándo<span className="sr-only"> es {r.label}</span></span>
+              <input
+                type="date"
+                min="1990-01-01"
+                max={hoy()}
+                value={valor.inicios[r.value] ?? hoy()}
+                onChange={(e) => onChange({ ...valor, inicios: { ...valor.inicios, [r.value]: e.target.value } })}
+                className="min-h-[40px] rounded-lg border border-slate-200 px-3 text-sm"
+              />
+            </label>
+          )}
+          </div>
         ))}
-        <label className={fila}>
+        {!soloFuncion && <label className={fila}>
           <input
             type="checkbox"
             className="mt-0.5 h-4 w-4"
@@ -98,7 +118,7 @@ const ElegirAcceso = ({ tipo, valor, onChange, competencias, anteriores = [] }: 
             <span className="block text-sm font-medium text-slate-900">Admin</span>
             <span className="block text-xs text-slate-500">Puede hacer todo, incluso sumar y sacar gente</span>
           </span>
-        </label>
+        </label>}
       </fieldset>
 
       {!valor.admin && valor.roles.includes('organizador') && (
@@ -140,6 +160,8 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
 
   const [invitando, setInvitando] = useState(false);
   const [editando, setEditando] = useState<Miembro | null>(null);
+  /** Lo que hace cada admin de un equipo, si lo cargó. */
+  const [funciones, setFunciones] = useState<Miembro[]>([]);
   const [quitando, setQuitando] = useState<Quitando | null>(null);
   const [acceso, setAcceso] = useState<Acceso>(SIN_ACCESO);
   const [nota, setNota] = useState('');
@@ -153,7 +175,9 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
         listarInvitaciones(tipo, entidadId),
       ]);
       setAdmins(a);
-      setMiembros(m.filter((x) => !a.some((admin) => admin.id === x.id)));
+      const esAdmin = (x: Miembro) => a.some((admin) => admin.id === x.id);
+      setMiembros(m.filter((x) => !esAdmin(x)));
+      setFunciones(tipo === 'equipo' ? m.filter(esAdmin) : []);
       setInvitaciones(i);
       setEstado('listo');
     } catch {
@@ -188,8 +212,10 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
     setLink('');
     setInvitando(true);
   };
+  const funcionDe = (a: Persona): Miembro => funciones.find((f) => f.id === a.id) ?? { ...a, ref: a.id, roles: [], competencias: [], inicios: {} };
+  const editaAdmin = !!editando && admins.some((a) => a.id === editando.id);
   const abrirEditar = (m: Miembro) => {
-    setAcceso({ admin: false, roles: m.roles, competencias: m.competencias.map((c) => c._id) });
+    setAcceso({ admin: false, roles: m.roles, competencias: m.competencias.map((c) => c._id), inicios: m.inicios });
     setEditando(m);
   };
 
@@ -219,7 +245,7 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
     if (!editando) return;
     const m = editando;
     const ok = await hacer(
-      () => (acceso.admin ? hacerAdmin(tipo, entidadId, m) : guardarRoles(tipo, entidadId, m, acceso)),
+      () => (editaAdmin ? guardarFuncion(entidadId, m, acceso) : acceso.admin ? hacerAdmin(tipo, entidadId, m) : guardarRoles(tipo, entidadId, m, acceso)),
       'Roles actualizados',
     );
     if (ok) setEditando(null);
@@ -228,7 +254,7 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
   const pieModal = (texto: string, accion: () => void, cerrar: () => void) => (
     <div className="flex justify-end gap-2 px-4 pb-1 sm:px-5">
       <button type="button" onClick={cerrar} className={BTN_SEC}>Cancelar</button>
-      <button type="button" onClick={accion} disabled={guardando || incompleto(acceso)} className={BTN_PRI}>
+      <button type="button" onClick={accion} disabled={guardando || (!editaAdmin && incompleto(acceso))} className={BTN_PRI}>
         {guardando ? 'Guardando…' : texto}
       </button>
     </div>
@@ -261,12 +287,19 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
               <li key={a.id} className={fila}>
                 <Quien persona={a} />
                 <div className="flex flex-wrap items-center gap-2">
-                  <Etiquetas tipo={tipo} admin roles={[]} competencias={[]} />
+                  <Etiquetas tipo={tipo} admin roles={funcionDe(a).roles} competencias={[]} />
+                  {tipo === 'equipo' && (
+                    <button type="button" className={BTN_SEC} onClick={() => abrirEditar(funcionDe(a))}>Qué hace</button>
+                  )}
                   {admins.length > 1 && (
                     <button
                       type="button"
                       className={BTN_QUITAR}
-                      onClick={() => setQuitando({ persona: a, detalle: 'Deja de administrar y pierde el acceso.', confirmar: () => quitarAdmin(tipo, entidadId, a.id) })}
+                      onClick={() => setQuitando({ persona: a, detalle: 'Deja de administrar y pierde el acceso.', confirmar: async () => {
+                        // Primero la función: si quien se quita es uno mismo, después ya no tendría permiso.
+                        if (funcionDe(a).roles.length) await quitarMiembro(tipo, entidadId, a.id);
+                        await quitarAdmin(tipo, entidadId, a.id);
+                      } })}
                     >
                       Quitar
                     </button>
@@ -362,7 +395,7 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
         <ModalBase
           isOpen
           onClose={() => setEditando(null)}
-          title={`Roles de ${editando.nombre || editando.email}`}
+          title={`${editaAdmin ? 'Qué hace' : 'Roles de'} ${editando.nombre || editando.email}`}
           size="md"
           bodyClassName="p-4 sm:p-5"
           footer={pieModal('Guardar', () => void guardarEdicion(), () => setEditando(null))}
@@ -372,6 +405,7 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
             valor={acceso}
             onChange={setAcceso}
             competencias={competencias}
+            soloFuncion={editaAdmin}
             anteriores={editando.roles.filter((r) => !ROLES_STAFF[tipo].some((o) => o.value === r))}
           />
         </ModalBase>
