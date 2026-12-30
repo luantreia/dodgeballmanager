@@ -139,7 +139,8 @@ const PartidosPage = () => {
         const fechaComparacion = new Date(t);
         fechaComparacion.setHours(0, 0, 0, 0);
 
-        if (fechaComparacion.getTime() >= hoy.getTime()) {
+        // Lo que se jugó hoy ya no es próximo.
+        if (partido.estado !== 'finalizado' && fechaComparacion.getTime() >= hoy.getTime()) {
           futuros.push(partido);
         } else {
           if (partido.estado === 'finalizado') {
