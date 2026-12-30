@@ -46,9 +46,11 @@ type Props = {
   equipoId?: string;
   /** Texto de la opción vacía. */
   textoVacio?: string;
+  /** Para lo que no se juega en una cancha puntual. */
+  sinCancha?: boolean;
 };
 
-const SelectorSede = ({ value, onChange, organizacionId, equipoId, textoVacio = 'A confirmar' }: Props) => {
+const SelectorSede = ({ value, onChange, organizacionId, equipoId, textoVacio = 'A confirmar', sinCancha = false }: Props) => {
   const id = useId();
   const [sedes, setSedes] = useState<SedeOpcion[] | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -113,7 +115,7 @@ const SelectorSede = ({ value, onChange, organizacionId, equipoId, textoVacio = 
           <p id={`${id}-aviso`} className="mt-1 text-xs text-slate-500">Escrito a mano no aparece en el mapa ni en la página de una sede.</p>
         </div>
       )}
-      {elegida && (
+      {elegida && !sinCancha && (
         <div>
           <label htmlFor={`${id}-cancha`} className="block text-sm font-medium text-slate-700">Cancha (opcional)</label>
           {canchas.length > 0 ? (
