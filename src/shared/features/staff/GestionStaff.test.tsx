@@ -20,7 +20,7 @@ beforeEach(() => {
     return url.endsWith('/miembros') ? { miembros } : [];
   });
 });
-const filaDe = async (nombre: string) => within((await screen.findByText(nombre)).closest('li')!);
+const filaDe = async (nombre: string) => within((await screen.findAllByRole('listitem')).find((li) => li.textContent?.includes(nombre))!);
 
 test('un admin puede figurar como DT, con su fecha de inicio', async () => {
   const { container } = render(<GestionStaff tipo="equipo" entidadId="e1" entidadNombre="Osos" />);
@@ -44,9 +44,8 @@ test('al quitar a un admin que además es DT se cierra su etapa, y sólo se mand
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
   await waitFor(() => expect(pedidos()).toEqual([['PUT', '/equipos/e1/miembros/ana', { roles: ['video_analista'], inicios: {} }]]));
 
-  const otra = await filaDe('Otra');
-  expect(otra.getByText('Director técnico')).toBeTruthy();
-  fireEvent.click(otra.getByRole('button', { name: 'Quitar' }));
+  expect((await filaDe('Otra')).getByText('Director técnico')).toBeTruthy();
+  fireEvent.click((await filaDe('Otra')).getByRole('button', { name: 'Quitar' }));
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar' }));
   await waitFor(() => expect(pedidos().slice(1).map(([m, u]) => m + ' ' + u)).toEqual(['DELETE /equipos/e1/miembros/otra', 'DELETE /equipos/e1/administradores/otra']));
 });

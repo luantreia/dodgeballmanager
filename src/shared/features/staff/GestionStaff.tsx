@@ -212,7 +212,7 @@ const GestionStaff = ({ tipo, entidadId, entidadNombre, competencias = [] }: Pro
     setLink('');
     setInvitando(true);
   };
-  const funcionDe = (a: Persona): Miembro => funciones.find((f) => f.id === a.id) ?? { ...a, ref: a.id, roles: [], competencias: [], inicios: {} };
+  const funcionDe = (a: Persona): Miembro => ({ ref: a.id, roles: [], competencias: [], inicios: {}, ...funciones.find((f) => f.id === a.id), ...a });
   const editaAdmin = !!editando && admins.some((a) => a.id === editando.id);
   const abrirEditar = (m: Miembro) => {
     setAcceso({ admin: false, roles: m.roles, competencias: m.competencias.map((c) => c._id), inicios: m.inicios });
