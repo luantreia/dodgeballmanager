@@ -15,6 +15,10 @@ import React from 'react';
 export function deQuienEs(s: { contexto?: ContextoSolicitud | null }): string {
   const c = s.contexto;
   if (!c) return '';
+  if (c.sede) {
+    const para = (c.organizacion ?? c.equipo)?.nombre;
+    return [c.sede.nombre, para && `la pide ${para}`].filter(Boolean).join(' · ');
+  }
   const jugadores = c.jugadores?.length ? `${c.jugadores.length} ${c.jugadores.length === 1 ? 'jugador' : 'jugadores'}` : c.jugador?.nombre;
   const temporada = c.temporada ? [c.temporada.competencia, c.temporada.nombre].filter(Boolean).join(' ') : null;
   return [jugadores, c.equipo?.nombre, temporada, c.partido?.nombre].filter(Boolean).join(' · ');
@@ -29,6 +33,8 @@ export interface ContextoSolicitud {
   jugadores?: string[];
   organizacion: { id: string; nombre: string } | null;
   temporada?: { id: string; nombre: string | null; competencia: string | null } | null;
+  /** Sólo en reclamos de sedes. */
+  sede?: { id: string; nombre: string; direccion?: string | null } | null;
   /** Sólo en reclamos de fichas de jugador. */
   reclamo?: {
     disputa: boolean;
@@ -277,8 +283,7 @@ function resumir(s: SolicitudResumible): Resumen | null {
           : <>El perfil queda vinculado a su cuenta.</>,
       };
     case 'sede-reclamar': {
-      // `contexto.sede` lo agrega el backend; el tipo generado todavía no lo declara.
-      const sede = (c as { sede?: { nombre?: string } } | null | undefined)?.sede?.nombre;
+      const sede = c?.sede?.nombre;
       const para = d.reclamaPara === 'equipo' ? c?.equipo?.nombre : c?.organizacion?.nombre;
       return {
         que: <>{quien} pide que la sede {sede ? <B>{sede}</B> : null} sea de {para ? <B>{para}</B> : d.reclamaPara === 'equipo' ? 'su equipo' : 'su organización'}.</>,
