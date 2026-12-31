@@ -6,7 +6,7 @@ import type { Aviso } from '../services/avisosService';
 import { usePendientesDelEquipo } from '../../../shared/features/solicitudes/hooks/usePendientesDelEquipo';
 
 const formatoHora = (iso: string) =>
-  new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /**
  * Campana de avisos en vivo (convocatorias, respuestas, solicitudes). Vive junto a la campana de

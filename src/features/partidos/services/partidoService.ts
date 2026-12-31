@@ -148,6 +148,7 @@ type BackendPartido = {
   _id: string;
   nombrePartido?: string;
   fecha: string;
+  fechaConfirmada?: boolean;
   ubicacion?: string;
   sede?: { _id: string; nombre?: string } | string | null;
   cancha?: string | null;
@@ -248,6 +249,7 @@ const mapPartido = (partido: BackendPartido, contextoEquipoId?: string): Partido
     fecha,
     hora,
     fechaISO: fechaOriginal,
+    fechaAConfirmar: partido.fechaConfirmada === false,
     tipoPartido: competencia ? 'liga' : 'amistoso',
     rival: rivalNombre,
     estado,

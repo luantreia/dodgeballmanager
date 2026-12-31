@@ -83,7 +83,7 @@ const SeccionCalendario = ({ equipoId, puedeEditar, entrenamientos, cargando, on
       };
     });
     const dePartidos = partidos.flatMap((p): EventoCalendario[] => {
-      const inicio = fechaDePartido(p.fechaISO);
+      const inicio = p.fechaAConfirmar ? null : fechaDePartido(p.fechaISO);
       if (!inicio) return [];
       const rival = p.equipoLocal?._id === equipoId ? p.equipoVisitante?.nombre : p.equipoLocal?.nombre;
       return [{

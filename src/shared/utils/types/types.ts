@@ -192,6 +192,8 @@ export interface Partido {
    * parsea como medianoche UTC y hace que el partido de esta tarde quede "en el pasado".
    */
   fechaISO?: string;
+  /** El fixture se arma sin día: `fecha` es un relleno hasta que la organización lo pone. */
+  fechaAConfirmar?: boolean;
   tipoPartido?: 'liga' | 'amistoso';
   rival?: string;
   equipoLocal?: {

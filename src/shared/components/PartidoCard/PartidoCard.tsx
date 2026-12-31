@@ -53,7 +53,7 @@ const PartidoCard = ({ partido, actions, onClick }: PartidoCardProps) => {
   // `fechaISO` es el instante completo del backend; `fecha`+`hora` ya vienen en hora local, así
   // que concatenarlas produce un string sin zona que el navegador interpreta como local. Las
   // dos ramas muestran lo mismo — la segunda es el fallback para datos ya mapeados sin ISO.
-  const fechaTexto = formatFechaPartido(
+  const fechaTexto = partido.fechaAConfirmar ? 'Fecha a confirmar' : formatFechaPartido(
     partido.fechaISO ?? (partido.fecha && partido.hora ? `${partido.fecha}T${partido.hora}` : partido.fecha)
   );
 

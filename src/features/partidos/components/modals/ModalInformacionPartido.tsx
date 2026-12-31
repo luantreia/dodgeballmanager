@@ -384,7 +384,7 @@ const ModalInformacionPartido = ({ partidoId, isOpen, onClose, modoSoloLectura =
             ) : (
               <div className="space-y-2">
                 <p><strong>Nombre:</strong> {partido.nombrePartido || 'No especificado'}</p>
-                <p><strong>Fecha:</strong> {partido.fecha ? formatFechaPartido(partido.fecha) : 'No especificada'}</p>
+                <p><strong>Fecha:</strong> {partido.fechaConfirmada === false ? 'A confirmar' : partido.fecha ? formatFechaPartido(partido.fecha) : 'No especificada'}</p>
                 <p><strong>Ubicación:</strong> {textoLugar(partido) || 'No especificada'}</p>
                 <p><strong>Estado:</strong> {partido.estado || 'No especificado'}</p>
                 <p><strong>Modalidad:</strong> {partido.modalidad || 'No especificada'}</p>

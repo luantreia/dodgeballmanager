@@ -69,7 +69,7 @@ const DashboardPage = () => {
         const limiteSieteDias = Date.now() + 7 * 24 * 60 * 60 * 1000;
         const proximosSieteDias = partidos.filter((partido) => {
           const t = instante(partido);
-          return Number.isFinite(t) && t >= desde && t <= limiteSieteDias;
+          return !partido.fechaAConfirmar && Number.isFinite(t) && t >= desde && t <= limiteSieteDias;
         });
 
         const partidosOrdenados = [...proximosSieteDias]

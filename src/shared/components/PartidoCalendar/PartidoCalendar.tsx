@@ -37,6 +37,7 @@ const claveDeFecha = (fecha: Date) =>
  * día local y se usa tal cual.
  */
 const claveDePartido = (partido: Partido): string => {
+  if (partido.fechaAConfirmar) return '';
   const dia = diaPartido(partido.fechaISO);
   if (dia) return dia;
   return partido.fecha ? String(partido.fecha).slice(0, 10) : '';
