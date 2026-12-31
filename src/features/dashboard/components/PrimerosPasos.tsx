@@ -58,7 +58,7 @@ const PrimerosPasos = ({ equipoId, verificado }: Props) => {
       detalle: verificado
         ? 'Ya te aceptaron en una liga.'
         : 'Buscá la temporada y mandá el pedido. Entrás cuando la organización lo acepta.',
-      to: '/partidos?pestana=competencias',
+      to: '/competencias',
       cta: 'Buscar una liga',
     },
   ];

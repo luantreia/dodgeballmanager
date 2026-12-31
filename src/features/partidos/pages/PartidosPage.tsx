@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fechaDePartido } from '../../../shared/utils/fechaPartido';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import PartidoCard from '../../../shared/components/PartidoCard/PartidoCard';
 import BarraFiltros from '../../../shared/components/BarraFiltros/BarraFiltros';
 import MenuAcciones from '../../../shared/components/MenuAcciones/MenuAcciones';
 import EstadoVacio from '../../../shared/components/EstadoVacio/EstadoVacio';
 import PartidoCalendar from '../../../shared/components/PartidoCalendar/PartidoCalendar';
-import SeccionCompetencias from '../../competencias/components/SeccionCompetencias';
 import { useEquipo } from '../../../app/providers/EquipoContext';
 import { usePermisos } from '../../../app/hooks/usePermisos';
 import { actualizarPartido, getPartido, getPartidos, getTemporadasByCompetencia, getFasesByTemporada } from '../services/partidoService';
@@ -43,9 +42,7 @@ const PartidosPage = () => {
   useEffect(() => {
     if (convocatoriaEnLink) setConvocatoriaId(convocatoriaEnLink);
   }, [convocatoriaEnLink]);
-  const [pestana, setPestana] = useState<'agenda' | 'competencias' | 'formaciones'>(
-    searchParams.get('pestana') === 'competencias' ? 'competencias' : 'agenda',
-  );
+  const [pestana, setPestana] = useState<'agenda' | 'formaciones'>('agenda');
   const [vista, setVista] = useState<'lista' | 'calendario'>('lista');
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipoPartido>('todos');
   const [filtroCompetencia, setFiltroCompetencia] = useState('');
@@ -429,6 +426,9 @@ const PartidosPage = () => {
     );
   }
 
+  // Los links de cuando era una pestaña de esta pantalla.
+  if (searchParams.get('pestana') === 'competencias') return <Navigate to="/competencias" replace />;
+
   return (
     <div className="space-y-4">
       {/*
@@ -461,7 +461,6 @@ const PartidosPage = () => {
         fullWidth
         items={[
           { id: 'agenda', label: 'Agenda' },
-          { id: 'competencias', label: 'Competencias' },
           ...(esStaff ? [{ id: 'formaciones' as const, label: 'Formaciones' }] : []),
         ]}
         value={pestana}
@@ -469,7 +468,6 @@ const PartidosPage = () => {
         className="[&>button]:min-h-[44px] [&>button]:px-1 [&>button]:text-xs xs:[&>button]:text-sm sm:[&>button]:px-4"
       />
 
-      {pestana === 'competencias' && <SeccionCompetencias />}
       {pestana === 'formaciones' && esStaff && (
         <SeccionFormaciones key={equipoSeleccionado.id} equipoId={equipoSeleccionado.id} puedeEditar={manejaFormacion} />
       )}

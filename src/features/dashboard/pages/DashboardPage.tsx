@@ -12,6 +12,7 @@ import { formatNumber } from '../../../shared/utils/formatNumber';
 
 import { getSolicitudesEdicion } from '../../../shared/features/solicitudes';
 import PanelPendientes from '../../../shared/features/notificaciones/components/PanelPendientes';
+import AvisoArbitraje from '../../arbitraje/AvisoArbitraje';
 import ResultadosPorConfirmar from '../../partidos/components/ResultadosPorConfirmar';
 import PedidosAfiliacion from '../../../shared/features/afiliaciones/PedidosAfiliacion';
 import LigasPorEmpezar from '../components/LigasPorEmpezar';
@@ -179,6 +180,7 @@ const DashboardPage = () => {
       ) : null}
 
       {puede('lineup.manage') ? <ResultadosPorConfirmar equipoId={equipoSeleccionado.id} /> : null}
+      {puede('lineup.manage') ? <AvisoArbitraje equipoId={equipoSeleccionado.id} /> : null}
 
       {esAdmin ? <PedidosAfiliacion tipo="equipo" entidadId={equipoSeleccionado.id} /> : null}
 

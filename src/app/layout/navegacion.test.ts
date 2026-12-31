@@ -6,8 +6,8 @@ const ver = (...permisos: string[]) => {
 };
 
 it('cada rol ve sólo sus secciones', () => {
-  expect(ver('team.*')).toEqual([['Inicio', 'Partidos', 'Equipo', 'Stats'], ['Entrenamientos', 'Perfil']]);
-  expect(ver('stats.capture', 'stats.view_private')).toEqual([['Inicio', 'Partidos', 'Equipo', 'Stats'], ['Perfil']]);
-  expect(ver('stats.view_private', 'trainings.manage')).toEqual([['Inicio', 'Partidos', 'Equipo', 'Entrenamientos'], ['Stats', 'Perfil']]);
-  expect(ver()).toEqual([['Inicio', 'Partidos', 'Equipo'], ['Perfil']]);
+  expect(ver('team.*')).toEqual([['Inicio', 'Partidos', 'Equipo', 'Stats'], ['Competencias', 'Entrenamientos', 'Perfil']]);
+  expect(ver('stats.capture', 'stats.view_private')).toEqual([['Inicio', 'Partidos', 'Equipo', 'Stats'], ['Competencias', 'Perfil']]);
+  expect(ver('stats.view_private', 'trainings.manage')).toEqual([['Inicio', 'Partidos', 'Equipo', 'Entrenamientos'], ['Competencias', 'Stats', 'Perfil']]);
+  expect(ver()).toEqual([['Inicio', 'Partidos', 'Equipo'], ['Competencias', 'Perfil']]);
 });
