@@ -47,7 +47,7 @@ const DashboardPage = () => {
           // que se cierra, y filtrando sólo por 'programado' desaparecía del dashboard justo
           // cuando más lo necesita.
           getPartidos({ equipoId, estado: ['programado', 'en_juego', 'suspendido'] }),
-          getSolicitudesEdicion({ estado: 'pendiente' }),
+          getSolicitudesEdicion({ estado: 'pendiente', scope: 'aprobables', limit: 1 }),
           // .catch: si el resumen falla no debe arrastrar al resto del Promise.all. Antes
           // un 404 acá dejaba el dashboard entero sin partidos ni notificaciones.
           getResumenOficialEquipo(equipoId).catch(() => null),
@@ -76,8 +76,8 @@ const DashboardPage = () => {
           .sort((a, b) => instante(a) - instante(b))
           .slice(0, 5);
         setProximosPartidos(partidosOrdenados);
-        const count = (solicitudesResp.solicitudes || []).filter((s) => s.tipo === 'jugador-equipo-crear' && (s.datosPropuestos as any)?.equipoId === equipoId).length;
-        setNotificacionesPendientes(count);
+        // Las mismas que muestra el panel de abajo, del tipo que sean.
+        setNotificacionesPendientes(solicitudesResp.total ?? 0);
         setResumenEquipo(stats);
         setError(null);
       } catch (err) {
@@ -194,7 +194,7 @@ const DashboardPage = () => {
 
       {puede('stats.view_private') ? <SeccionTop5estadisticasDirectas equipoId={equipoSeleccionado.id} /> : null}
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <header className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Próximos partidos</h2>

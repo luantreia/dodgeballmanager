@@ -11,11 +11,22 @@
 
 import React from 'react';
 
+/** Una línea para la lista de pedidos: sobre quién es, sin tener que abrirlo. */
+export function deQuienEs(s: { contexto?: ContextoSolicitud | null }): string {
+  const c = s.contexto;
+  if (!c) return '';
+  const jugadores = c.jugadores?.length ? `${c.jugadores.length} ${c.jugadores.length === 1 ? 'jugador' : 'jugadores'}` : c.jugador?.nombre;
+  const temporada = c.temporada ? [c.temporada.competencia, c.temporada.nombre].filter(Boolean).join(' ') : null;
+  return [jugadores, c.equipo?.nombre, temporada, c.partido?.nombre].filter(Boolean).join(' · ');
+}
+
 export interface ContextoSolicitud {
   partido: { id: string; local: string | null; visitante: string | null; nombre: string | null; fecha: string | null; competencia: string | null } | null;
   set: { numero: number } | null;
   equipo: { id: string; nombre: string } | null;
   jugador: { id: string; nombre: string | null } | null;
+  /** Nombres, cuando el pedido es una lista de buena fe. */
+  jugadores?: string[];
   organizacion: { id: string; nombre: string } | null;
   temporada?: { id: string; nombre: string | null; competencia: string | null } | null;
   /** Sólo en reclamos de fichas de jugador. */
@@ -173,6 +184,13 @@ function resumir(s: SolicitudResumible): Resumen | null {
     case 'participacion-temporada-eliminar':
       return { que: <>{quien} quiere dar de baja a {alEquipo} de {laTemporada}.</>, siAprobas: <>La inscripción del equipo queda en baja.</> };
     case 'jugador-temporada-crear':
+      if (Array.isArray(d.jugadorEquipoIds)) {
+        const nombres: string[] = s.contexto?.jugadores ?? [];
+        return {
+          que: <>{quien} mandó la lista de {alEquipo} para {laTemporada}: <B>{d.jugadorEquipoIds.length} {d.jugadorEquipoIds.length === 1 ? 'jugador' : 'jugadores'}</B>{nombres.length ? <> ({nombres.join(', ')})</> : null}.</>,
+          siAprobas: <>Quedan todos anotados en esa temporada.</>,
+        };
+      }
       return { que: <>{quien} quiere sumar a {elJugador} a la lista de {alEquipo} en {laTemporada}.</>, siAprobas: <>El jugador queda en la lista de esa temporada.</> };
     case 'jugador-temporada-eliminar':
       return { que: <>{quien} quiere sacar a {elJugador} de la lista de {alEquipo} en {laTemporada}.</>, siAprobas: <>Queda en baja en esa lista.</> };

@@ -19,6 +19,8 @@ type Oyente = (aviso: Aviso) => void;
 type AvisosValue = {
   avisos: Aviso[];
   noLeidas: number;
+  /** Vuelve a pedir la lista: los pedidos que ya resolvió otro dejan de aparecer. */
+  refrescar: () => Promise<void>;
   marcarLeido: (id: string) => Promise<void>;
   marcarTodos: () => Promise<void>;
   /** Llama a `fn` por cada aviso nuevo en vivo. Devuelve la función para dejar de escuchar. */
@@ -131,8 +133,8 @@ export const AvisosProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(
-    () => ({ avisos, noLeidas, marcarLeido, marcarTodos, suscribir }),
-    [avisos, noLeidas, marcarLeido, marcarTodos, suscribir]
+    () => ({ avisos, noLeidas, refrescar: cargar, marcarLeido, marcarTodos, suscribir }),
+    [avisos, noLeidas, cargar, marcarLeido, marcarTodos, suscribir]
   );
 
   return <AvisosContext.Provider value={value}>{children}</AvisosContext.Provider>;

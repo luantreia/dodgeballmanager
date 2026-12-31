@@ -18,6 +18,12 @@ export const formatDateTime = (isoDate: string, locale: string = 'es-AR'): strin
   }).format(date);
 };
 
+/** Día de un contrato (se guarda sólo el día, en UTC): "01/12/2026", o "—". */
+export const formatDia = (isoDate?: string | null): string => {
+  const date = parseDate(isoDate ?? '');
+  return date ? date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }) : '—';
+};
+
 const pad = (valor: number): string => String(valor).padStart(2, '0');
 
 /** Parte local `YYYY-MM-DD` de un ISO. Ojo: `iso.split('T')[0]` devuelve el día EN UTC. */

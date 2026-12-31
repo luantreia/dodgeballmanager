@@ -10,6 +10,8 @@ import SolicitudesPendientesSection from '../components/SolicitudesPendientesSec
 import ModalBase from '../../../shared/components/ModalBase/ModalBase';
 import JugadoresListSection from './JugadoresListSection';
 import SeccionRatings from './SeccionRatings';
+import ListasBuenaFe from './ListasBuenaFe';
+import { formatDia } from '../../../shared/utils/formatDate';
 
 /**
  * El plantel del equipo: solicitudes pendientes, contratos vigentes y ratings.
@@ -111,6 +113,7 @@ const SeccionPlantel = () => {
     <div className="space-y-6">
       {/* Las solicitudes van primero: son lo único de esta pantalla que espera una decisión. */}
       {esAdmin ? <SolicitudesPendientesSection equipoId={equipoSeleccionado.id} onRefresh={refreshData} /> : null}
+      <ListasBuenaFe equipoId={equipoSeleccionado.id} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-500">
@@ -209,8 +212,8 @@ const SeccionPlantel = () => {
                       <td className="px-4 py-2">{contrato.rol ?? '—'}</td>
                       <td className="px-4 py-2 capitalize">{contrato.estado}</td>
                       <td className="px-4 py-2 capitalize">{contrato.origen ?? '—'}</td>
-                      <td className="px-4 py-2">{contrato.fechaInicio ? contrato.fechaInicio.slice(0, 10) : '—'}</td>
-                      <td className="px-4 py-2">{contrato.fechaFin ? contrato.fechaFin.slice(0, 10) : '—'}</td>
+                      <td className="px-4 py-2">{formatDia(contrato.fechaInicio)}</td>
+                      <td className="px-4 py-2">{formatDia(contrato.fechaFin)}</td>
                     </tr>
                   ))}
                 </tbody>

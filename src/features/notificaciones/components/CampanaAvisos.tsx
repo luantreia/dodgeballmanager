@@ -16,7 +16,7 @@ const formatoHora = (iso: string) =>
  * panel del jugador no existe dentro de dodgeballmanager.
  */
 const CampanaAvisos = () => {
-  const { avisos, noLeidas, marcarLeido, marcarTodos } = useAvisos();
+  const { avisos, noLeidas, refrescar, marcarLeido, marcarTodos } = useAvisos();
   // Solicitudes pendientes del equipo: contador secundario, sin ícono propio. Las nuevas ya llegan
   // como aviso; este número cubre las que se crearon antes de que existieran los avisos.
   const pendientesSolicitudes = usePendientesDelEquipo();
@@ -27,6 +27,7 @@ const CampanaAvisos = () => {
   // Cerrar con Escape o con un clic afuera.
   useEffect(() => {
     if (!abierta) return;
+    void refrescar();
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setAbierta(false);
     };
@@ -39,7 +40,7 @@ const CampanaAvisos = () => {
       document.removeEventListener('keydown', alTeclear);
       document.removeEventListener('mousedown', alClicar);
     };
-  }, [abierta]);
+  }, [abierta, refrescar]);
 
   const abrirAviso = (aviso: Aviso) => {
     if (!aviso.leida) void marcarLeido(aviso._id);

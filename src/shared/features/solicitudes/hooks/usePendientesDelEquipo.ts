@@ -29,10 +29,11 @@ let ultimoValor = 0;
 
 const contar = async (equipoId: string): Promise<number> => {
   try {
-    const resp = await getSolicitudesEdicion({ estado: 'pendiente' });
+    const resp = await getSolicitudesEdicion({ estado: 'pendiente', scope: 'aprobables', limit: 500 });
     return (resp.solicitudes || []).filter((s: ISolicitudEdicion) => {
       const dp = (s?.datosPropuestos ?? {}) as Record<string, unknown>;
-      return s?.entidad === equipoId || dp.equipoId === equipoId || dp.equipo === equipoId;
+      return s?.entidad === equipoId || dp.equipoId === equipoId || dp.equipo === equipoId
+        || (s as { contexto?: { equipo?: { id: string } | null } }).contexto?.equipo?.id === equipoId;
     }).length;
   } catch {
     return 0;

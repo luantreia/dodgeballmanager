@@ -5,6 +5,7 @@ import { DataTable } from 'overtime-kit';
 import type { SolicitudEdicionTipo } from '../../solicitudes/types/solicitudesEdicion';
 import type { NotificacionesTableProps } from '../types/notificacionesTypes';
 import { AccionesSolicitud, DetalleSolicitud, EstadoSolicitud, formatearFechaSolicitud } from './NotificacionesRow';
+import { deQuienEs } from './ResumenSolicitud';
 
 /**
  * El detalle de cada solicitud se abre con el botón de la primera celda (renderExpanded de
@@ -77,7 +78,10 @@ export const NotificacionesTable: React.FC<NotificacionesTableProps> = ({
                     className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                   />
                 )}
-                <span className="font-medium text-slate-900">{etiqueta(s)}</span>
+                <span className="min-w-0">
+                  <span className="block font-medium text-slate-900">{etiqueta(s)}</span>
+                  <span className="block break-words text-xs font-normal text-slate-600">{deQuienEs(s as any)}</span>
+                </span>
               </span>
             ),
           },

@@ -1,4 +1,5 @@
 import type { Jugador, SolicitudJugador } from '../../utils/types/types';
+import { formatDia } from '../../utils/formatDate';
 
 export interface JugadorListProps {
   jugadores: Jugador[];
@@ -81,8 +82,8 @@ const JugadorList = ({
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex flex-col text-xs text-slate-500">
-                    <span>Inicio: {jugador.fechaInicio ?? '—'}</span>
-                    <span>Fin: {jugador.fechaFin ?? '—'}</span>
+                    <span>Inicio: {formatDia(jugador.fechaInicio)}</span>
+                    <span>Fin: {formatDia(jugador.fechaFin)}</span>
                   </div>
                 </td>
                 <td className="px-6 py-4 text-right">

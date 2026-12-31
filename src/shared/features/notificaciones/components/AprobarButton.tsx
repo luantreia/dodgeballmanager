@@ -26,11 +26,20 @@ export const AprobarButton: React.FC<AprobarButtonProps> = ({
   const [motivo, setMotivo] = useState<string | null>(null);
   const haySeleccion = useHaySeleccion(solicitud._id);
 
+  const permiso = (solicitud as { permiso?: { puedeAprobar: boolean; motivo?: string | null } }).permiso;
+
   // Verificar si el usuario puede aprobar esta solicitud
   useEffect(() => {
     // Si no está pendiente, no puede aprobar
     if (solicitud.estado !== 'pendiente') {
       setPodeAprobar(false);
+      return;
+    }
+
+    // La lista ya lo trae resuelto; sólo se pregunta si la fila vino de otro lado.
+    if (permiso) {
+      setPodeAprobar(permiso.puedeAprobar);
+      setMotivo(permiso.motivo ?? null);
       return;
     }
 
@@ -54,7 +63,7 @@ export const AprobarButton: React.FC<AprobarButtonProps> = ({
     void cargar();
 
     return () => { mounted = false; };
-  }, [solicitud._id, solicitud.estado]);
+  }, [solicitud._id, solicitud.estado, permiso]);
 
   const handleClick = () => {
     if (puedeAprobar === false) {

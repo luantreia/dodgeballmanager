@@ -11,7 +11,7 @@ export default function NotificacionesPage() {
   return (
     <PanelPendientes
       title="Notificaciones"
-      description="Gestiona las solicitudes de edición de partidos y estadísticas"
+      description="Pedidos que esperan tu respuesta"
     />
   );
 }

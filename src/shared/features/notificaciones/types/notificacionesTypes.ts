@@ -14,7 +14,8 @@ export interface NotificacionesPanelProps {
   description?: string;
 
   // Filtro de tipos de solicitudes (solo estos tipos se mostrarán)
-  allowedTipos: readonly SolicitudEdicionTipo[];
+  /** Sin esto se muestran todos: con `scope="aprobables"` el servidor ya manda sólo los que tocan. */
+  allowedTipos?: readonly SolicitudEdicionTipo[];
 
   // Configuración de contexto
   entityType: EntityType;

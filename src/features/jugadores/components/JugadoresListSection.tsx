@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { Jugador } from '../../../shared/utils/types/types';
+import { formatDia } from '../../../shared/utils/formatDate';
 import SolicitudModal from '../../../shared/components/SolicitudModal/SolicitudModal';
 
 interface JugadoresListSectionProps {
@@ -130,8 +131,8 @@ const JugadoresListSection: React.FC<JugadoresListSectionProps> = ({
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col text-xs text-slate-500">
-                          <span>Inicio: {jugador.fechaInicio ?? '—'}</span>
-                          <span>Fin: {jugador.fechaFin ?? '—'}</span>
+                          <span>Inicio: {formatDia(jugador.fechaInicio)}</span>
+                          <span>Fin: {formatDia(jugador.fechaFin)}</span>
                         </div>
                       </td>
                       {puedeEditar ? (
