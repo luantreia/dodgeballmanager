@@ -34,6 +34,8 @@ type Props = {
   pie?: ReactNode;
   /** Sin barra inferior ni posición fija, para apps de una sola sección con pantallas a alto completo. */
   simple?: boolean;
+  /** Escribe el nombre de cada destino: debajo del ícono en el celular, en lugar del ícono en escritorio. */
+  conNombres?: boolean;
 };
 
 const IconoMas = (props: SVGProps<SVGSVGElement>) => (
@@ -50,8 +52,16 @@ const Punto = ({ n }: { n: number }) =>
     </span>
   ) : null;
 
+const Cuenta = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <span className="ml-1.5 rounded-full bg-brand-600 px-1.5 text-2xs font-bold leading-4 text-white">
+      <span aria-hidden="true">{n > 99 ? '99+' : n}</span>
+      <span className="sr-only">{n} pendientes</span>
+    </span>
+  ) : null;
+
 export default function BarraNavegacion({
-  marca, logo, nombre, bajada, inicio, principales, secundarias = [], contexto, arriba, autenticado, cuenta, onSalir, pie, simple = false,
+  marca, logo, nombre, bajada, inicio, principales, secundarias = [], contexto, arriba, autenticado, cuenta, onSalir, pie, simple = false, conNombres = false,
 }: Props) {
   const { pathname } = useLocation();
   const [abierto, setAbierto] = useState<null | 'escritorio' | 'celular'>(null);
@@ -122,6 +132,10 @@ export default function BarraNavegacion({
   const resto = secundarias.flatMap((g) => g.links);
   const masActivo = resto.some((l) => pathname === l.to || pathname.startsWith(`${l.to}/`));
   const pendientesMas = resto.reduce((n, l) => n + (l.pendientes ?? 0), 0);
+
+  const anchoEscritorio = conNombres ? 'min-h-11 px-3' : 'w-14 py-2';
+  const altoCelular = conNombres ? 'flex-col gap-0.5 pb-1.5 pt-2' : 'py-3';
+  const nombreCelular = conNombres ? 'text-2xs font-medium leading-tight' : 'sr-only';
 
   const contenidoMas = (
     <>
@@ -196,12 +210,12 @@ export default function BarraNavegacion({
                     to={to}
                     title={label}
                     className={({ isActive }) =>
-                      `relative flex w-14 items-center justify-center rounded-lg py-2 transition-colors ${isActive ? 'bg-brand-100 text-brand-700' : 'text-slate-600 hover:bg-slate-100'}`
+                      `relative flex ${anchoEscritorio} items-center justify-center rounded-lg transition-colors ${isActive ? 'bg-brand-100 text-brand-700' : 'text-slate-600 hover:bg-slate-100'}`
                     }
                   >
-                    {Icon && <Icon className="h-6 w-6" aria-hidden="true" />}
-                    <span className="sr-only">{label}</span>
-                    <Punto n={pendientes} />
+                    {Icon && !conNombres && <Icon className="h-6 w-6" aria-hidden="true" />}
+                    <span className={conNombres ? '' : 'sr-only'}>{label}</span>
+                    {conNombres ? <Cuenta n={pendientes} /> : <Punto n={pendientes} />}
                   </NavLink>
                 ))}
                 <div className="relative" ref={menuRef}>
@@ -210,11 +224,11 @@ export default function BarraNavegacion({
                     title="Más"
                     onClick={() => setAbierto((a) => (a ? null : 'escritorio'))}
                     aria-expanded={abierto === 'escritorio'}
-                    className={`relative flex w-14 items-center justify-center rounded-lg py-2 transition-colors ${masActivo || abierto === 'escritorio' ? 'bg-brand-100 text-brand-700' : 'hover:bg-slate-100'}`}
+                    className={`relative flex ${anchoEscritorio} items-center justify-center rounded-lg transition-colors ${masActivo || abierto === 'escritorio' ? 'bg-brand-100 text-brand-700' : 'hover:bg-slate-100'}`}
                   >
-                    <IconoMas className="h-6 w-6" aria-hidden="true" />
-                    <span className="sr-only">Más</span>
-                    <Punto n={pendientesMas} />
+                    {!conNombres && <IconoMas className="h-6 w-6" aria-hidden="true" />}
+                    <span className={conNombres ? '' : 'sr-only'}>Más</span>
+                    {conNombres ? <Cuenta n={pendientesMas} /> : <Punto n={pendientesMas} />}
                   </button>
                   {abierto === 'escritorio' && (
                     <div className="absolute right-0 top-full z-50 mt-1 max-h-[calc(100dvh-6rem)] w-60 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
@@ -268,10 +282,10 @@ export default function BarraNavegacion({
                   <NavLink
                     to={to}
                     title={label}
-                    className={({ isActive }) => `relative flex items-center justify-center py-3 ${isActive ? 'text-brand-600' : 'text-slate-600'}`}
+                    className={({ isActive }) => `relative flex ${altoCelular} items-center justify-center ${isActive ? 'text-brand-600' : 'text-slate-600'}`}
                   >
                     {Icon && <Icon className="h-6 w-6" aria-hidden="true" />}
-                    <span className="sr-only">{label}</span>
+                    <span className={nombreCelular}>{label}</span>
                     <Punto n={pendientes} />
                   </NavLink>
                 </li>
@@ -284,10 +298,10 @@ export default function BarraNavegacion({
                   onClick={() => setAbierto((a) => (a ? null : 'celular'))}
                   aria-expanded={abierto === 'celular'}
                   aria-controls="menu-mas"
-                  className={`relative flex w-full items-center justify-center py-3 ${masActivo || abierto === 'celular' ? 'text-brand-600' : 'text-slate-600'}`}
+                  className={`relative flex w-full ${altoCelular} items-center justify-center ${masActivo || abierto === 'celular' ? 'text-brand-600' : 'text-slate-600'}`}
                 >
                   <IconoMas className="h-6 w-6" aria-hidden="true" />
-                  <span className="sr-only">Más</span>
+                  <span className={nombreCelular}>Más</span>
                   <Punto n={pendientesMas} />
                 </button>
               </li>
