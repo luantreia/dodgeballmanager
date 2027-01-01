@@ -82,3 +82,33 @@ test('elige qué se muestra, y avisa si el otro lado lo ocultó', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
   await waitFor(() => expect(pedidos()).toEqual([['/afiliaciones/a1/visibilidad', { lado: 'organizacion', oculta: { actividades: true, sedes: false } }]]));
 });
+
+test('el equipo le da permiso a la organización para administrarlo, y se lo saca', async () => {
+  datos.activas = [{ ...item('a1', 'afiliado', 'Asociación', 'organizacion'), gestiona: false }];
+  const { container, unmount } = render(<GestionAfiliaciones tipo="equipo" entidadId="e1" entidadNombre="Osos" />);
+  fireEvent.click(await screen.findByRole('button', { name: /No administra tu equipo/ }));
+  expect(screen.getByText(/no puede borrar el equipo/)).toBeTruthy();
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Dar permiso' }));
+  await waitFor(() => expect(pedidos()).toEqual([['/afiliaciones/a1/gestion', { lado: 'afiliado', activa: true }]]));
+  unmount();
+
+  datos.activas = [{ ...item('a1', 'afiliado', 'Asociación', 'organizacion'), gestiona: true }];
+  render(<GestionAfiliaciones tipo="equipo" entidadId="e1" entidadNombre="Osos" />);
+  fireEvent.click(await screen.findByRole('button', { name: /Puede administrar tu equipo/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sacar permiso' }));
+  await waitFor(() => expect(pedidos()[1]).toEqual(['/afiliaciones/a1/gestion', { lado: 'afiliado', activa: false }]));
+});
+
+test('la organización ve cuáles administra y sólo puede dejar de hacerlo', async () => {
+  datos.activas = [
+    { ...item('a1', 'organizacion', 'Osos', 'equipo'), gestiona: true },
+    { ...item('a2', 'organizacion', 'Águilas', 'equipo'), gestiona: false },
+  ];
+  render(<GestionAfiliaciones tipo="organizacion" entidadId="o1" entidadNombre="Asociación" />);
+  const botones = await screen.findAllByRole('button', { name: /Administrás este equipo/ });
+  expect(botones).toHaveLength(1);
+  fireEvent.click(botones[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Dejar de administrar' }));
+  await waitFor(() => expect(pedidos()).toEqual([['/afiliaciones/a1/gestion', { lado: 'organizacion', activa: false }]]));
+});

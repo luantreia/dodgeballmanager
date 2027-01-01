@@ -5,6 +5,7 @@ import { useToast } from '../../components/Toast/ToastProvider';
 import { FilasPedidos } from './PedidosAfiliacion';
 import QueSeMuestra, { resumenVisible } from './QueSeMuestra';
 import {
+  cambiarGestion,
   guardarVisibilidad,
   listarAfiliaciones,
   opcionesPara,
@@ -82,7 +83,7 @@ function Elegir({ lado, excluir, enviando, onElegir }: { lado: Lado; excluir: Se
   );
 }
 
-function Lista({ titulo, items, detalle, accion, onAccion, visible, onVisible }: {
+function Lista({ titulo, items, detalle, accion, onAccion, visible, onVisible, onGestion }: {
   titulo: string;
   items: Afiliacion[];
   detalle: (a: Afiliacion) => string;
@@ -91,6 +92,7 @@ function Lista({ titulo, items, detalle, accion, onAccion, visible, onVisible }:
   /** Qué se ve en las páginas públicas; al tocarlo se cambia. */
   visible?: (a: Afiliacion) => string;
   onVisible?: (a: Afiliacion) => void;
+  onGestion?: (a: Afiliacion) => void;
 }) {
   if (!items.length) return null;
   return (
@@ -105,6 +107,12 @@ function Lista({ titulo, items, detalle, accion, onAccion, visible, onVisible }:
               {visible && onVisible ? (
                 <button type="button" onClick={() => onVisible(a)} className="min-h-[44px] text-left text-xs text-slate-600">
                   {visible(a)}. <span className="font-semibold text-brand-700 underline">Cambiar<span className="sr-only"> qué se muestra con {a.otro.nombre}</span></span>
+                </button>
+              ) : null}
+              {onGestion && (a.lado === 'afiliado' ? a.gestiona !== undefined : a.gestiona) ? (
+                <button type="button" onClick={() => onGestion(a)} className="block min-h-[44px] text-left text-xs text-slate-600">
+                  {a.lado === 'organizacion' ? 'Administrás este equipo' : a.gestiona ? 'Puede administrar tu equipo' : 'No administra tu equipo'}.{' '}
+                  <span className="font-semibold text-brand-700 underline">{a.lado === 'organizacion' ? 'Dejar de hacerlo' : 'Cambiar'}<span className="sr-only"> si {a.lado === 'organizacion' ? `administrás ${a.otro.nombre}` : `${a.otro.nombre} administra tu equipo`}</span></span>
                 </button>
               ) : null}
             </div>
@@ -127,6 +135,7 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
   const [eligiendo, setEligiendo] = useState<Lado | null>(null);
   const [cortando, setCortando] = useState<Afiliacion | null>(null);
   const [viendo, setViendo] = useState<Afiliacion | null>(null);
+  const [gestion, setGestion] = useState<Afiliacion | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -197,8 +206,8 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
               <FilasPedidos pedidos={datos.recibidas} onRespondido={() => void cargar()} />
             </div>
           ) : null}
-          <Lista titulo={tipo === 'equipo' ? 'Afiliado a' : 'Afiliada a'} items={afiliadaA} detalle={desde} accion="Cortar" onAccion={setCortando} visible={visible} onVisible={setViendo} />
-          <Lista titulo={`Afiliados (${afiliados.length})`} items={afiliados} detalle={desde} accion="Cortar" onAccion={setCortando} visible={visible} onVisible={setViendo} />
+          <Lista titulo={tipo === 'equipo' ? 'Afiliado a' : 'Afiliada a'} items={afiliadaA} detalle={desde} accion="Cortar" onAccion={setCortando} visible={visible} onVisible={setViendo} onGestion={setGestion} />
+          <Lista titulo={`Afiliados (${afiliados.length})`} items={afiliados} detalle={desde} accion="Cortar" onAccion={setCortando} visible={visible} onVisible={setViendo} onGestion={setGestion} />
           <Lista
             titulo="Sin responder"
             items={datos.enviadas}
@@ -225,6 +234,24 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
           onCerrar={() => setViendo(null)}
         />
       ) : null}
+
+      <ConfirmModal
+        isOpen={!!gestion}
+        title={gestion?.lado === 'organizacion' ? 'Dejar de administrar el equipo' : gestion?.gestiona ? 'Sacarle el permiso' : 'Dejar que administre tu equipo'}
+        message={gestion?.lado === 'organizacion'
+          ? <>Ya no vas a poder cambiar los datos, el plantel ni los entrenamientos de <strong>{gestion.otro.nombre}</strong>. Sigue afiliado. Para volver a administrarlo te tiene que dar permiso el equipo.</>
+          : gestion?.gestiona
+            ? <><strong>{gestion.otro.nombre}</strong> ya no va a poder cambiar nada de {entidadNombre}. Lo que cargó queda, y la afiliación sigue.</>
+            : <><strong>{gestion?.otro.nombre}</strong> va a poder cambiar los datos de {entidadNombre}, sumar y dar de baja jugadores, anotarlos en las ligas y cargar entrenamientos. No ve tus estadísticas privadas ni lo que anota tu staff, no carga alineaciones ni confirma resultados, y no puede borrar el equipo. Se lo sacás cuando quieras.</>}
+        confirmLabel={gestion?.lado === 'organizacion' ? 'Dejar de administrar' : gestion?.gestiona ? 'Sacar permiso' : 'Dar permiso'}
+        variant={gestion?.gestiona ? 'danger' : 'primary'}
+        onConfirm={() => {
+          const a = gestion;
+          setGestion(null);
+          if (a) void hacer(() => cambiarGestion(a, !a.gestiona), () => (a.gestiona ? 'Permiso terminado' : `${a.otro.nombre} ya puede administrar tu equipo`));
+        }}
+        onCancel={() => setGestion(null)}
+      />
 
       <ConfirmModal
         isOpen={!!cortando}

@@ -19,6 +19,8 @@ export type Afiliacion = {
   /** Lo que ocultó quien mira y lo que ocultó el otro: alcanza con uno para que no se vea. */
   oculta?: Oculta;
   ocultaElOtro?: Oculta;
+  /** La organización administra al equipo. Sólo viene si el afiliado es un equipo. */
+  gestiona?: boolean;
 };
 export type Afiliaciones = { recibidas: Afiliacion[]; enviadas: Afiliacion[]; activas: Afiliacion[] };
 
@@ -34,6 +36,10 @@ export const terminarAfiliacion = (a: Afiliacion) =>
 
 export const guardarVisibilidad = (a: Afiliacion, oculta: Oculta) =>
   authFetch(`/afiliaciones/${a._id}/visibilidad`, { method: 'PUT', body: { lado: a.lado, oculta } });
+
+/** El equipo la prende o la apaga; la organización sólo puede apagarla. */
+export const cambiarGestion = (a: Afiliacion, activa: boolean) =>
+  authFetch(`/afiliaciones/${a._id}/gestion`, { method: 'PUT', body: { lado: a.lado, activa } });
 
 export type Opcion = { _id: string; nombre: string; tipo: TipoEntidad };
 
