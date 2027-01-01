@@ -56,6 +56,11 @@ export const pedirAfiliacion = (lado: Lado, yo: { tipo: TipoEntidad; id: string 
   });
 };
 
+/** `relacion`: los equipos suyos que juegan la liga, o a quién pertenece el equipo. */
+export type Sugerencia = Opcion & { relacion: string[] };
+export const listarSugerencias = (organizacionId: string) =>
+  authFetch<Sugerencia[]>(`/afiliaciones/sugerencias?organizacion=${organizacionId}`);
+
 type Nombrado = { _id: string; nombre: string };
 /** A quién se le puede pedir. Un afiliado se une sólo a organizaciones; una organización invita a las dos cosas. */
 export async function opcionesPara(lado: Lado): Promise<Opcion[]> {

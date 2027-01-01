@@ -8,6 +8,7 @@ import {
   cambiarGestion,
   guardarVisibilidad,
   listarAfiliaciones,
+  listarSugerencias,
   opcionesPara,
   pedirAfiliacion,
   terminarAfiliacion,
@@ -15,6 +16,7 @@ import {
   type Afiliaciones,
   type Lado,
   type Opcion,
+  type Sugerencia,
   type TipoEntidad,
 } from './afiliacionesService';
 
@@ -28,7 +30,7 @@ const TOPE = 30;
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /** Elegir a quién invitar o a quién sumarse. */
-function Elegir({ lado, excluir, enviando, onElegir }: { lado: Lado; excluir: Set<string>; enviando: boolean; onElegir: (o: Opcion) => void }) {
+function Elegir({ lado, entidadId, excluir, enviando, onElegir }: { lado: Lado; entidadId: string; excluir: Set<string>; enviando: boolean; onElegir: (o: Opcion) => void }) {
   const [opciones, setOpciones] = useState<Opcion[] | null>(null);
   const [error, setError] = useState(false);
   const [busqueda, setBusqueda] = useState('');
@@ -37,6 +39,18 @@ function Elegir({ lado, excluir, enviando, onElegir }: { lado: Lado; excluir: Se
     opcionesPara(lado).then(setOpciones).catch(() => setError(true));
   }, [lado]);
   useEffect(cargar, [cargar]);
+  // Son una ayuda: si fallan, queda el buscador.
+  const [sugeridas, setSugeridas] = useState<Sugerencia[]>([]);
+  useEffect(() => {
+    if (lado !== 'organizacion') return undefined;
+    let vigente = true;
+    listarSugerencias(entidadId).then((s) => { if (vigente) setSugeridas(s); }).catch(() => {});
+    return () => { vigente = false; };
+  }, [lado, entidadId]);
+  const grupos = [
+    { titulo: 'Organizaciones con equipos en tus ligas', items: sugeridas.filter((s) => s.tipo === 'organizacion') },
+    { titulo: 'Equipos de tus ligas', items: sugeridas.filter((s) => s.tipo === 'equipo') },
+  ].filter((g) => g.items.length);
 
   const termino = plano(busqueda);
   const encontradas = (opciones ?? []).filter((o) => !excluir.has(o._id) && plano(o.nombre).includes(termino));
@@ -58,7 +72,22 @@ function Elegir({ lado, excluir, enviando, onElegir }: { lado: Lado; excluir: Se
         placeholder="Buscar por nombre"
         className="min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-base text-slate-900"
       />
-      {error ? (
+      {!termino && grupos.map((g) => (
+        <div key={g.titulo}>
+          <h3 className="text-sm font-semibold text-slate-700">{g.titulo}</h3>
+          <ul aria-label={g.titulo} className="mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {g.items.map((o) => (
+              <li key={o._id}>
+                <button type="button" disabled={enviando} onClick={() => onElegir(o)} className="min-h-[48px] w-full px-3 py-1.5 text-left hover:bg-slate-50 disabled:opacity-50">
+                  <span className="block text-sm font-semibold text-slate-900">{o.nombre}</span>
+                  {o.relacion.length ? <span className="block text-xs text-slate-600">{o.tipo === 'equipo' ? 'Pertenece a' : 'Con'} {o.relacion.join(', ')}</span> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {!termino && grupos.length ? <p className="text-xs text-slate-600">Para invitar a alguien más, buscalo por nombre.</p> : error ? (
         <p role="alert" className="text-sm text-slate-700">
           No pudimos traer la lista.{' '}
           <button type="button" onClick={cargar} className="min-h-[44px] font-semibold text-brand-700 underline">Reintentar</button>
@@ -221,7 +250,7 @@ export default function GestionAfiliaciones({ tipo, entidadId, entidadNombre }: 
 
       {eligiendo ? (
         <ModalBase isOpen onClose={() => setEligiendo(null)} title={eligiendo === 'organizacion' ? 'Invitar a afiliarse' : 'Afiliarse a una organización'} size="md" bodyClassName="p-4 sm:p-5">
-          <Elegir lado={eligiendo} excluir={excluir} enviando={enviando} onElegir={(o) => void pedir(o)} />
+          <Elegir lado={eligiendo} entidadId={entidadId} excluir={excluir} enviando={enviando} onElegir={(o) => void pedir(o)} />
         </ModalBase>
       ) : null}
 

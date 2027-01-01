@@ -15,11 +15,14 @@ const item = (_id: string, lado: string, nombre: string, tipo: string) => ({
 });
 let datos: { recibidas: object[]; enviadas: object[]; activas: object[] };
 const pedidos = () => (authFetch as jest.Mock).mock.calls.filter(([, o]) => o?.method).map(([url, o]) => [url, o.body]);
+let sugeridas: object[] = [];
 beforeEach(() => {
+  sugeridas = [];
   datos = { recibidas: [], enviadas: [], activas: [] };
   (authFetch as jest.Mock).mockReset().mockImplementation(async (url: string, o?: object) => {
     if (o) return { estado: 'pendiente' };
     if (url.startsWith('/afiliaciones/gestion')) return datos;
+    if (url.startsWith('/afiliaciones/sugerencias')) return sugeridas;
     if (url === '/organizaciones') return [{ _id: 'o1', nombre: 'Asociación' }, { _id: 'o2', nombre: 'Federación' }];
     return { items: [{ _id: 'e1', nombre: 'Osos' }, { _id: 'e2', nombre: 'Águilas' }] };
   });
@@ -111,4 +114,23 @@ test('la organización ve cuáles administra y sólo puede dejar de hacerlo', as
   fireEvent.click(botones[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Dejar de administrar' }));
   await waitFor(() => expect(pedidos()).toEqual([['/afiliaciones/a1/gestion', { lado: 'organizacion', activa: false }]]));
+});
+
+test('sugiere las organizaciones y los equipos de la liga; al buscar muestra a todos', async () => {
+  sugeridas = [
+    { _id: 'o9', nombre: 'Club Morán', tipo: 'organizacion', relacion: ['Aurinegro', 'Morán'] },
+    { _id: 'e9', nombre: 'Morán', tipo: 'equipo', relacion: ['Club Morán'] },
+  ];
+  const { container } = render(<GestionAfiliaciones tipo="organizacion" entidadId="o1" entidadNombre="Asociación" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Invitar' }));
+  const club = await screen.findByRole('button', { name: /Con Aurinegro, Morán/ });
+  expect(screen.getByRole('button', { name: /Pertenece a Club Morán/ })).toBeTruthy();
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.change(screen.getByLabelText('Equipo u organización'), { target: { value: 'osos' } });
+  expect(screen.queryByText('Equipos de tus ligas')).toBeNull();
+  expect(await screen.findByRole('button', { name: /Osos/ })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Equipo u organización'), { target: { value: '' } });
+  expect(club).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /Con Aurinegro, Morán/ }));
+  await waitFor(() => expect(pedidos()).toEqual([['/afiliaciones', { lado: 'organizacion', organizacion: 'o1', afiliada: 'o9' }]]));
 });
